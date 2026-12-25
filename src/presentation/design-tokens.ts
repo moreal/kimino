@@ -27,8 +27,12 @@ export const CONTAINER_STEPS = {
      * an own card with counts is one row of actions tall.
      */
     fold: 512,
-    /** Under this width a counted 공유, 좋아요 or 대화 keeps its number and folds its word. */
-    counted: 420,
+    /**
+     * Under this width a counted 공유, 좋아요 or 대화 keeps its number and folds its word. The
+     * full words need about 430px with Linux's wider Korean glyphs, so the focused card of the
+     * 1440 thread panel (426px) folds.
+     */
+    counted: 440,
     /** Under this width the row goes to the smallest type step. */
     tight: 388,
     /** Under this width 저장 folds into the 관리 row too. */

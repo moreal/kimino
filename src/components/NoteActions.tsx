@@ -10,7 +10,7 @@ import Icon from './Icons';
 /**
  * The row's steps are the card's own width (`CONTAINER_STEPS.card` in design-tokens.ts), so a
  * reply nested in a narrow panel folds by what it has, not by the window: under 512px my own
- * card tucks 수정/삭제 behind 관리, under 420px a counted control folds its word, under 388px
+ * card tucks 수정/삭제 behind 관리, under 440px a counted control folds its word, under 388px
  * the words step down a size, under 350px 저장 folds too, under 300px others' words fold.
  */
 const action =
@@ -72,7 +72,7 @@ export default function NoteActions(props: {
   const word = (counted = false, foldable = false) =>
     cn(
       'action-label',
-      counted && '@max-[420px]/card:sr-only',
+      counted && '@max-[440px]/card:sr-only',
       foldable && !props.own && '@max-[300px]/card:sr-only',
     );
   const foldsSave = () => props.own && !!(props.onEdit || props.onDelete);
