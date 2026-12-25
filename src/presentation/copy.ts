@@ -321,6 +321,8 @@ export const copy = {
       help: '이 안내 열기 / 닫기',
     },
   },
+  /** The preview's account line: a sample account, never a connection. */
+  demoAccountLine: (handle: string) => `${handle} · 예시 계정`,
 };
 
 /** Connection screen: plain-language guidance first, developer steps behind a disclosure. */

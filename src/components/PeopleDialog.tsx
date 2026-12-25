@@ -11,10 +11,18 @@ import {
   relationshipTargets,
 } from '../presentation/relationships';
 import { relationshipCopy as copy } from '../presentation/copy-relationships';
-import { restoreFocus } from './shortcuts';
-import RelationshipControl from './RelationshipControl';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
+import { DialogDescription } from '~/components/ui/dialog';
+import { Input } from '~/components/ui/input';
+import { Label } from '~/components/ui/label';
+import AppDialog from './AppDialog';
 import Icon from './Icons';
-import './PeopleDialog.css';
+import RelationshipControl from './RelationshipControl';
+
+const help = 'people-help wrap-anywhere text-muted-foreground';
+/** One choice of a small group of toggles: the chosen one is filled. */
+const toggle = 'aria-pressed:bg-muted aria-pressed:text-foreground text-muted-foreground';
 
 export default function PeopleDialog(props: {
   open: boolean;
@@ -33,9 +41,6 @@ export default function PeopleDialog(props: {
   onFollow: (target: string) => Promise<void>;
   onUnfollow: (target: string) => Promise<void>;
 }) {
-  let dialog: HTMLDialogElement | undefined;
-  let close: HTMLButtonElement | undefined;
-  let opener: Element | null = null;
   let generation = 0;
   const [section, setSection] = createSignal<'manage' | 'find'>('find');
   const [query, setQuery] = createSignal('');
@@ -46,6 +51,7 @@ export default function PeopleDialog(props: {
   const [error, setError] = createSignal('');
   const [refreshError, setRefreshError] = createSignal('');
   const [refreshing, setRefreshing] = createSignal(false);
+  const loading = () => refreshing() || props.state?.phase === 'loading';
   const targets = () => relationshipTargets(props.state);
   const candidate = () => inspected() || props.discovery?.result?.actorUrl || '';
   const list = () =>
@@ -69,17 +75,9 @@ export default function PeopleDialog(props: {
   createEffect(
     () => props.open,
     (open) => {
-      if (!dialog) return;
-      if (open && !dialog.open) {
-        initialPending = untrack(() => props.state?.phase !== 'ready');
-        setSection(untrack(() => (targets().length && !input() ? 'manage' : 'find')));
-        opener = document.activeElement;
-        dialog.showModal();
-        close?.focus();
-      } else if (!open && dialog.open) {
-        dialog.close();
-        restoreFocus(opener);
-      }
+      if (!open) return;
+      initialPending = untrack(() => props.state?.phase !== 'ready');
+      setSection(untrack(() => (targets().length && !input() ? 'manage' : 'find')));
     },
   );
   createEffect(
@@ -112,71 +110,47 @@ export default function PeopleDialog(props: {
     }
   }
   return (
-    <dialog
-      class="people-dialog"
-      role="dialog"
-      aria-labelledby="people-heading"
-      aria-describedby="people-scope"
-      ref={(el) => {
-        dialog = el;
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) props.onClose();
-      }}
+    <AppDialog
+      open={props.open}
+      onClose={props.onClose}
+      title={copy.heading}
+      closeLabel={copy.close}
+      class="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl phone:pb-0"
+      headerClass="px-4 pt-4"
     >
-      <div class="people-chrome">
-        <header class="people-header">
-          <h2 id="people-heading">{copy.heading}</h2>
-          <button
-            type="button"
-            class="icon-button"
-            aria-label={copy.close}
-            ref={(el) => {
-              close = el;
-            }}
-            onClick={props.onClose}
-          >
-            <Icon name="close" />
-          </button>
-        </header>
-        <div class="people-view-switch" role="group" aria-label={copy.views}>
-          <button
-            type="button"
-            class="quiet-button"
-            aria-pressed={section() === 'manage' ? 'true' : 'false'}
-            onClick={() => chooseSection('manage')}
-          >
-            {copy.manage} <span>{targets().length}</span>
-          </button>
-          <button
-            type="button"
-            class="quiet-button"
-            aria-pressed={section() === 'find' ? 'true' : 'false'}
-            onClick={() => chooseSection('find')}
-          >
-            {copy.findPeople}
-          </button>
-        </div>
+      <div class="flex flex-none gap-1 border-b px-4 py-3" role="group" aria-label={copy.views}>
+        <Button
+          variant="ghost"
+          class={toggle}
+          aria-pressed={section() === 'manage' ? 'true' : 'false'}
+          onClick={() => chooseSection('manage')}
+        >
+          {copy.manage} <span class="text-xs tabular-nums">{targets().length}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          class={toggle}
+          aria-pressed={section() === 'find' ? 'true' : 'false'}
+          onClick={() => chooseSection('find')}
+        >
+          {copy.findPeople}
+        </Button>
       </div>
-      <div class="people-body">
-        <p id="people-scope" class="people-help">
+      <div class="people-body grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain p-4">
+        <DialogDescription>
           {section() === 'manage' ? copy.manageScope : copy.scope}
-        </p>
+        </DialogDescription>
         <Show when={props.state?.phase === 'canceled'}>
-          <p class="people-help" role="status">
+          <p class={help} role="status">
             {copy.readCanceled}
           </p>
         </Show>
         <Show when={props.demo}>
-          <p class="people-help">{copy.demo}</p>
+          <p class={help}>{copy.demo}</p>
         </Show>
         <Show when={section() === 'find'}>
           <form
-            class="people-form"
+            class="people-form grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               setError('');
@@ -190,30 +164,32 @@ export default function PeopleDialog(props: {
               }
             }}
           >
-            <label>
-              <span>{discoveryCopy.input}</span>
-              <input
+            <div class="grid gap-2">
+              <Label for="people-input">{discoveryCopy.input}</Label>
+              <Input
+                id="people-input"
                 type="text"
                 autocapitalize="none"
                 spellcheck={false}
                 value={input()}
                 placeholder={discoveryCopy.placeholder}
                 disabled={props.demo || !props.actor}
-                onInput={(event) => {
-                  setInput(event.currentTarget.value);
-                  props.onDiscoveryInput(event.currentTarget.value);
+                onValueChange={(value) => {
+                  setInput(value);
+                  props.onDiscoveryInput(value);
                   setInspected('');
                   setError('');
                 }}
               />
-            </label>
-            <p class="people-help">{discoveryCopy.help}</p>
+            </div>
+            <p class={cn(help, 'col-span-full row-start-2')}>{discoveryCopy.help}</p>
             <Show when={!usesActorUrl(input())}>
-              <p class="people-help">{discoveryCopy.privacy}</p>
+              <p class={cn(help, 'col-span-full')}>{discoveryCopy.privacy}</p>
             </Show>
-            <button
+            <Button
               type="submit"
-              class="secondary-button"
+              variant="outline"
+              class="col-start-2 row-start-1"
               disabled={
                 props.demo ||
                 !props.actor ||
@@ -226,21 +202,19 @@ export default function PeopleDialog(props: {
                 : usesActorUrl(input())
                   ? copy.inspect
                   : discoveryCopy.find}
-            </button>
+            </Button>
             <Show when={discoveryErrorText(props.discovery) || error()}>
-              <p class="people-error" role="alert">
+              <p class="people-error col-span-full wrap-anywhere text-destructive" role="alert">
                 {discoveryErrorText(props.discovery) || error()}
               </p>
             </Show>
           </form>
           <Show when={candidate()}>
-            <div class="people-candidate">
+            <div class="people-candidate grid gap-2 rounded-lg border p-3">
               <Show when={props.discovery?.result}>
-                <strong>{props.discovery?.result?.handle}</strong>
+                <strong class="font-medium wrap-anywhere">{props.discovery?.result?.handle}</strong>
               </Show>
-              <p class="people-help">
-                {props.discovery?.result ? discoveryCopy.found : copy.reviewed}
-              </p>
+              <p class={help}>{props.discovery?.result ? discoveryCopy.found : copy.reviewed}</p>
               <RelationshipControl
                 target={candidate()}
                 self={props.actor}
@@ -254,51 +228,58 @@ export default function PeopleDialog(props: {
           </Show>
         </Show>
         <Show when={relationshipReadError(props.state) || refreshError()}>
-          <p class="people-error" role="alert">
+          <p class="people-error col-span-full wrap-anywhere text-destructive" role="alert">
             {relationshipReadError(props.state) || refreshError()}
           </p>
         </Show>
         <Show when={props.state?.phase === 'error'}>
-          <p class="people-help">{copy.readFailed}</p>
+          <p class={help}>{copy.readFailed}</p>
         </Show>
         <Show when={props.state?.phase === 'unsupported'}>
-          <p class="people-help">{copy.unsupported}</p>
+          <p class={help}>{copy.unsupported}</p>
         </Show>
         <Show when={section() === 'manage'}>
           <Show when={targets().length > 0}>
-            <div class="people-list-controls">
-              <p class="people-help">{copy.knownCounts}</p>
-              <div class="people-filters" role="group" aria-label={copy.filters}>
+            <div class="people-list-controls grid gap-3">
+              <p class={help}>{copy.knownCounts}</p>
+              <div
+                class="people-filters grid grid-cols-2 gap-1 rounded-lg border p-1 sm:w-fit sm:grid-cols-4"
+                role="group"
+                aria-label={copy.filters}
+              >
                 <For each={['all', 'following', 'requested', 'attention'] as const}>
                   {(value) => (
-                    <button
-                      type="button"
-                      class="quiet-button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      class={toggle}
                       aria-pressed={filter() === value ? 'true' : 'false'}
                       onClick={() => setFilter(value)}
                     >
-                      {copy.filterLabels[value]} <span>{list().counts[value]}</span>
-                    </button>
+                      {copy.filterLabels[value]}{' '}
+                      <span class="tabular-nums">{list().counts[value]}</span>
+                    </Button>
                   )}
                 </For>
               </div>
-              <label class="people-search">
-                <span>{copy.search}</span>
-                <input
+              <div class="people-search grid gap-2">
+                <Label for="people-search">{copy.search}</Label>
+                <Input
+                  id="people-search"
                   type="search"
                   value={query()}
                   placeholder={copy.searchPlaceholder}
-                  onInput={(event) => setQuery(event.currentTarget.value)}
+                  onValueChange={(value) => setQuery(value)}
                 />
-              </label>
-              <p class="people-help">{copy.searchScope}</p>
+              </div>
+              <p class={help}>{copy.searchScope}</p>
             </div>
           </Show>
           <Show
             when={list().targets.length > 0}
             fallback={
-              <div class="people-empty">
-                <p class="people-help">
+              <div class="people-empty grid justify-items-start gap-3 py-2">
+                <p class={help}>
                   {targets().length
                     ? copy.noMatches
                     : props.state?.phase === 'ready'
@@ -306,33 +287,33 @@ export default function PeopleDialog(props: {
                       : copy.noEvidence}
                 </p>
                 <Show when={query() || filter() !== 'all'}>
-                  <button
-                    class="secondary-button"
+                  <Button
+                    variant="outline"
                     onClick={() => {
                       setQuery('');
                       setFilter('all');
                     }}
                   >
                     {copy.clearFilters}
-                  </button>
+                  </Button>
                 </Show>
                 <Show when={!targets().length}>
-                  <button class="primary-button" onClick={() => chooseSection('find')}>
-                    {copy.findPeople}
-                  </button>
+                  <Button onClick={() => chooseSection('find')}>{copy.findPeople}</Button>
                 </Show>
               </div>
             }
           >
-            <ul class="people-list" aria-label={copy.list}>
+            <ul class="divide-y border-t" aria-label={copy.list}>
               <For each={list().targets} keyed={(target) => target}>
                 {(target) => (
-                  <li class="people-person">
+                  <li class="people-person grid gap-1 py-3">
                     <Show when={profile(target())}>
-                      <div class="people-identity">
-                        <strong>{profile(target())?.name}</strong>
+                      <div class="grid min-w-0 wrap-anywhere">
+                        <strong class="font-medium">{profile(target())?.name}</strong>
                         <Show when={profile(target())?.handle}>
-                          <span>{profile(target())?.handle}</span>
+                          <span class="text-xs text-muted-foreground">
+                            {profile(target())?.handle}
+                          </span>
                         </Show>
                       </div>
                     </Show>
@@ -352,33 +333,33 @@ export default function PeopleDialog(props: {
           </Show>
         </Show>
       </div>
-      <footer class="people-footer">
+      {/* The preview can never refresh, so it shows no refresh at all; with nothing left to
+          offer, the footer is gone. */}
+      <footer class="people-footer flex flex-none flex-wrap items-center justify-end gap-2 border-t p-4 not-has-[*]:hidden phone:pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <Show
           when={props.state?.readBudget}
           fallback={
             <>
-              <button
-                type="button"
-                class="quiet-button"
-                disabled={
-                  props.demo ||
-                  !props.actor ||
-                  refreshing() ||
-                  props.state?.phase === 'loading' ||
-                  Object.keys(props.state?.pending ?? {}).length > 0
-                }
-                onClick={() => void refresh()}
-              >
-                {refreshing() || props.state?.phase === 'loading' ? copy.loading : copy.refresh}
-              </button>
+              <Show when={!props.demo}>
+                <Button
+                  variant="outline"
+                  disabled={
+                    !props.actor || loading() || Object.keys(props.state?.pending ?? {}).length > 0
+                  }
+                  aria-busy={loading() ? 'true' : undefined}
+                  onClick={() => void refresh()}
+                >
+                  <Icon name="refresh" class={loading() ? 'animate-spin' : undefined} />
+                  {loading() ? copy.loading : copy.refresh}
+                </Button>
+              </Show>
               <Show when={props.state?.following.length && props.state.phase === 'ready'}>
-                <button
-                  type="button"
-                  class="secondary-button people-timeline"
+                <Button
+                  variant="outline"
                   onClick={() => void props.onTimeline().catch(() => undefined)}
                 >
                   {copy.timeline}
-                </button>
+                </Button>
               </Show>
             </>
           }
@@ -394,6 +375,6 @@ export default function PeopleDialog(props: {
           )}
         </Show>
       </footer>
-    </dialog>
+    </AppDialog>
   );
 }

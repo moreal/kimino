@@ -54,3 +54,5 @@ Thumbs.db
 .local/
 test-results/
 playwright-report/
+dist-storybook
+storybook-static

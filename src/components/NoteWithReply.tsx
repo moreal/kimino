@@ -3,6 +3,7 @@ import type { TimelineNote } from '../domain/social';
 import type { FeedState, FeedViewModel } from '../presentation/feed-view-model';
 import { editKey, parentState } from '../presentation/feed-selectors';
 import { copy } from '../presentation/copy';
+import { Button } from '~/components/ui/button';
 import NoteCard from './NoteCard';
 import Composer from './Composer';
 
@@ -108,7 +109,7 @@ export default function NoteWithReply(props: {
           There is no keyboard shortcut for it, and Escape here backs out. */}
       <Show when={view().confirming}>
         <div
-          class="delete-confirm"
+          class="delete-confirm grid gap-2 border-b bg-destructive/5 py-3 pr-(--page) pl-[calc(var(--page)+--spacing(11))] text-sm"
           role="group"
           aria-label={copy.own.confirmHeading}
           onKeyDown={(event) => {
@@ -117,30 +118,28 @@ export default function NoteWithReply(props: {
             cancelDelete();
           }}
         >
-          <p class="delete-confirm-heading">{copy.own.confirmHeading}</p>
-          <p class="delete-confirm-body">{copy.own.confirmBody}</p>
-          <div class="delete-confirm-actions">
-            <button
-              type="button"
-              class="secondary-button"
-              ref={(el) => (cancelButton = el)}
+          <p class="font-medium text-destructive">{copy.own.confirmHeading}</p>
+          <p class="text-muted-foreground">{copy.own.confirmBody}</p>
+          <div class="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              ref={(el: HTMLButtonElement) => (cancelButton = el)}
               onClick={cancelDelete}
             >
               {copy.own.cancel}
-            </button>
-            <button
-              type="button"
-              class="danger-button"
+            </Button>
+            <Button
+              variant="destructive"
               disabled={view().deleting}
               onClick={() => void props.vm.deleteNote(props.note)}
             >
               {copy.own.confirm}
-            </button>
+            </Button>
           </div>
         </div>
       </Show>
       <Show when={view().editOpen}>
-        <div class="inline-edit">
+        <div class="inline-edit bg-muted/40">
           <Composer
             editing={props.note}
             draft={view().editDraft}
@@ -154,7 +153,7 @@ export default function NoteWithReply(props: {
         </div>
       </Show>
       <Show when={view().replyOpen}>
-        <div class="inline-reply">
+        <div class="inline-reply bg-muted/40">
           <Composer
             replyTo={props.note}
             self={props.state.actor}

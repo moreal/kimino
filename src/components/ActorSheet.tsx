@@ -1,11 +1,15 @@
 import type { JSX } from '@solidjs/web';
 import { relationshipCopy } from '../presentation/copy-relationships';
-import { createEffect, Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { copy } from '../presentation/copy';
 import { readingCopy } from '../presentation/copy-reading';
 import type { ActorProfile } from '../presentation/note-display';
+import { avatarInitial } from '../presentation/view-flags';
+import { Avatar, AvatarFallback } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import AppDialog from './AppDialog';
+import ExternalLink from './ExternalLink';
 import Icon from './Icons';
-import { restoreFocus } from './shortcuts';
 
 /**
  * A small in-app sheet about one author, built only from what the loaded timeline says:
@@ -24,131 +28,89 @@ export default function ActorSheet(props: {
   onDisconnect?: () => void;
   disconnectLabel?: string;
 }) {
-  let dialog: HTMLDialogElement | undefined;
-  let closeButton: HTMLButtonElement | undefined;
-  let opener: Element | null = null;
-  createEffect(
-    () => !!props.profile,
-    (open) => {
-      if (!dialog) return;
-      if (open && !dialog.open) {
-        opener = document.activeElement;
-        dialog.showModal();
-        closeButton?.focus();
-      } else if (!open && dialog.open) {
-        dialog.close();
-        restoreFocus(opener);
-      }
-    },
-  );
+  // The last profile stays drawn while the closing sheet fades out.
+  const shown = createMemo<ActorProfile | undefined>((last) => props.profile ?? last);
   return (
-    <dialog
-      class="shortcuts-dialog actor-sheet"
-      role="dialog"
-      aria-labelledby="actor-sheet-heading"
-      ref={(el) => (dialog = el)}
-      onCancel={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) props.onClose();
-      }}
+    <AppDialog
+      open={!!props.profile}
+      onClose={props.onClose}
+      class="actor-sheet"
+      leading={
+        <Avatar size="lg" aria-hidden="true">
+          <AvatarFallback>{avatarInitial(shown()?.name ?? '')}</AvatarFallback>
+        </Avatar>
+      }
+      title={shown()?.name}
+      closeLabel={copy.actor.close}
     >
-      <Show when={props.profile}>
+      <Show when={shown()}>
         {(profile) => (
-          <div class="actor-sheet-body">
-            <header class="shortcuts-header">
-              <div class="actor-sheet-title">
-                <span class="eyebrow">{copy.actor.heading}</span>
-                {/* The same two labels the card carries: the name, then the address. */}
-                <h2 id="actor-sheet-heading">{profile().name}</h2>
-                <Show when={profile().handle}>
-                  {(handle) => <p class="actor-handle">{handle()}</p>}
-                </Show>
-              </div>
-              <button
-                type="button"
-                class="icon-button"
-                aria-label={copy.actor.close}
-                onClick={props.onClose}
-                ref={(el) => (closeButton = el)}
-              >
-                <Icon name="close" />
-              </button>
-            </header>
-            <dl class="actor-facts">
+          <>
+            {/* The same two labels the card carries: the name in the heading, then the address. */}
+            <Show when={profile().handle}>
+              {(handle) => (
+                <p class="actor-handle -mt-4 pl-13 wrap-anywhere text-muted-foreground">
+                  {handle()}
+                </p>
+              )}
+            </Show>
+            <dl class="actor-facts grid gap-3 rounded-lg bg-muted p-3">
               <Show when={profile().host}>
                 <div>
-                  <dt>{copy.actor.server}</dt>
-                  <dd>{profile().host}</dd>
+                  <dt class="text-xs text-muted-foreground">{copy.actor.server}</dt>
+                  <dd class="wrap-anywhere">{profile().host}</dd>
                 </div>
               </Show>
               <div>
                 <dt>{copy.actor.loaded(profile().loaded)}</dt>
-                <dd class="actor-facts-scope">{copy.actor.filterScope}</dd>
+                <dd class="text-xs text-muted-foreground">{copy.actor.filterScope}</dd>
               </div>
             </dl>
             {props.relationship}
-            <Show when={props.onPeople}>
-              <button
-                type="button"
-                class="text-button actor-people-link"
-                onClick={() => props.onPeople?.()}
-              >
-                {relationshipCopy.open}
-              </button>
-            </Show>
-            <div class="actor-sheet-actions">
-              <button
-                type="button"
-                class="secondary-button"
-                onClick={() => props.onFilter(profile().id)}
-              >
-                <Icon name="filter" class="icon--sm" />
-                {copy.actor.filter}
-              </button>
-              <Show when={props.onDisconnect}>
-                <button
-                  type="button"
-                  class="secondary-button actor-sheet-disconnect"
-                  onClick={() => props.onDisconnect?.()}
-                >
-                  <Icon name="log-out" class="icon--sm" />
-                  {props.disconnectLabel}
-                </button>
-              </Show>
-              <Show when={profile().url}>
-                <a
-                  class="actor-sheet-link"
-                  href={profile().url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {copy.actor.viewOnServer}
-                  <Icon name="external" class="icon--sm icon--trail" />
-                </a>
-              </Show>
-            </div>
-            <Show when={props.onHide}>
-              <div class="actor-reading-control">
-                <button
-                  type="button"
-                  class="secondary-button"
-                  onClick={() => props.onHide?.(profile().id)}
-                >
-                  <Icon name="filter" class="icon--sm" />
-                  {readingCopy.hide}
-                </button>
-                <p class="reading-scope">{readingCopy.scope}</p>
-                <Show when={props.demo}>
-                  <p class="reading-scope">{readingCopy.demoScope}</p>
+            {/* The framed reading actions, then the ways out (the people list and the profile on
+                its server), then what hiding does. */}
+            <div class="grid gap-3 border-t pt-4">
+              <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+                <Button variant="outline" onClick={() => props.onFilter(profile().id)}>
+                  {copy.actor.filter}
+                </Button>
+                <Show when={props.onHide}>
+                  <Button variant="outline" onClick={() => props.onHide?.(profile().id)}>
+                    {readingCopy.hide}
+                  </Button>
+                </Show>
+                <Show when={props.onDisconnect}>
+                  <Button variant="outline" onClick={() => props.onDisconnect?.()}>
+                    <Icon name="log-out" />
+                    {props.disconnectLabel}
+                  </Button>
                 </Show>
               </div>
-            </Show>
-          </div>
+              <Show when={props.onPeople || profile().url}>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <Show when={props.onPeople}>
+                    <Button variant="ghost" class="-ml-2.5" onClick={() => props.onPeople?.()}>
+                      <Icon name="person" />
+                      {relationshipCopy.open}
+                    </Button>
+                  </Show>
+                  <Show when={profile().url}>
+                    <ExternalLink href={profile().url} class="touch:min-h-11">
+                      {copy.actor.viewOnServer}
+                    </ExternalLink>
+                  </Show>
+                </div>
+              </Show>
+              <Show when={props.onHide}>
+                <p class="text-xs text-muted-foreground">{readingCopy.scope}</p>
+                <Show when={props.demo}>
+                  <p class="text-xs text-muted-foreground">{readingCopy.demoScope}</p>
+                </Show>
+              </Show>
+            </div>
+          </>
         )}
       </Show>
-    </dialog>
+    </AppDialog>
   );
 }

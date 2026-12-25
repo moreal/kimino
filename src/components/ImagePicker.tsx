@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
 import type { ImageDraft } from '../domain/images';
 import type { ImageUploadState } from '../application/image-types';
@@ -13,8 +14,16 @@ import {
   localImagePreview,
 } from '../presentation/image-authoring';
 import { imageProblemText, imageUploadText, mediaCopy } from '../presentation/copy-media';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
+import { Spinner } from '~/components/ui/spinner';
+import { Textarea } from '~/components/ui/textarea';
+import Disclosure from './Disclosure';
+import Icon from './Icons';
 
-export default function ImagePicker(props: {
+const quiet = 'text-xs text-muted-foreground wrap-anywhere';
+
+export interface ImagePickerProps {
   images: readonly ImageDraft[];
   uploads: Readonly<Record<string, ImageUploadState>>;
   enabled: boolean;
@@ -26,7 +35,24 @@ export default function ImagePicker(props: {
   onAlt: (id: string, alt: string) => void;
   onResolve: (id: string) => Promise<void>;
   onReading: (busy: boolean) => void;
-}) {
+}
+
+/**
+ * The two places the picker shows up in a form. `toolbar` is the add button (and the count once
+ * something is chosen); the composer puts it in its action bar beside the other writing tools.
+ * `body` is the group the chosen images live in - their previews, descriptions and status, and
+ * what an upload will do - which sits with the draft, under the text.
+ */
+export interface ImagePickerParts {
+  toolbar: JSX.Element;
+  body: JSX.Element;
+}
+
+/**
+ * One picker, rendered in two parts that share their state. Call it once from the owning
+ * component's body (it creates signals and cleanups in that owner) and place each part once.
+ */
+export function createImagePicker(props: ImagePickerProps): ImagePickerParts {
   const [error, setError] = createSignal('');
   const [reading, setReading] = createSignal(false);
   const [resolving, setResolving] = createSignal<string>();
@@ -34,6 +60,7 @@ export default function ImagePicker(props: {
     props.enabled && imageAudienceAllowed(props.visibility, props.privateEnabled);
   let input: HTMLInputElement | undefined;
   let fieldset: HTMLFieldSetElement | undefined;
+  let toolbarEl: HTMLDivElement | undefined;
   let reader: FileReader | undefined;
   let generation = 0;
   let disposed = false;
@@ -148,7 +175,7 @@ export default function ImagePicker(props: {
     }
   }
 
-  function removeImage(id: string, index: number, button: HTMLButtonElement) {
+  function removeImage(id: string, index: number, button: HTMLElement) {
     const restore = document.activeElement === button;
     props.onRemove(id);
     if (!restore) return;
@@ -160,101 +187,101 @@ export default function ImagePicker(props: {
         );
         const target =
           descriptions[Math.min(index, descriptions.length - 1)] ??
-          fieldset.querySelector<HTMLButtonElement>(
-            '.image-picker-toolbar button:not(:disabled)',
-          ) ??
+          toolbarEl?.querySelector<HTMLButtonElement>('button:not(:disabled)') ??
           fieldset.closest('form')?.querySelector<HTMLTextAreaElement>('.compose-input textarea');
         target?.focus();
       }),
     );
   }
 
-  return (
-    <fieldset class="image-picker" ref={(el) => (fieldset = el)}>
+  const scopeAllowed = () => imageAudienceAllowed(props.visibility, props.privateEnabled);
+  const offered = () => props.enabled || props.images.length > 0;
+
+  const toolbar = (
+    <Show
+      when={offered()}
+      fallback={
+        // Where the add button would be, a quiet note says why there is none.
+        <Disclosure class="pl-2.5" summary={mediaCopy.helpHeading}>
+          <p class={cn('image-picker-help', quiet)}>
+            {!scopeAllowed() ? mediaCopy.scope : mediaCopy.unsupported}
+          </p>
+        </Disclosure>
+      }
+    >
+      <div class="flex flex-wrap items-center gap-1" ref={(el) => (toolbarEl = el)}>
+        <Button
+          variant="ghost"
+          aria-busy={reading() ? 'true' : undefined}
+          disabled={
+            reading() || !allowed() || props.busy || props.images.length >= imageLimits.count
+          }
+          onClick={() => input?.click()}
+        >
+          <Show when={reading()} fallback={<Icon name="image" />}>
+            <Spinner role="presentation" aria-label={undefined} aria-hidden="true" />
+          </Show>
+          {mediaCopy.add}
+        </Button>
+        <Show when={props.images.length > 0}>
+          <span class="pr-2 text-muted-foreground tabular-nums">
+            {mediaCopy.count(props.images.length)}
+          </span>
+        </Show>
+        <input
+          ref={(el) => {
+            input = el;
+          }}
+          hidden
+          type="file"
+          accept={imageAccept}
+          multiple
+          tabindex={-1}
+          aria-label={mediaCopy.add}
+          disabled={!allowed() || props.busy || reading()}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            void selectFiles(files);
+          }}
+        />
+      </div>
+    </Show>
+  );
+
+  const body = (
+    <fieldset
+      class="image-picker grid min-w-0 grid-cols-1 gap-2 empty:hidden"
+      ref={(el) => (fieldset = el)}
+    >
       <legend class="sr-only">{mediaCopy.legend}</legend>
-      <Show
-        when={props.enabled || props.images.length > 0}
-        fallback={
-          <details class="image-picker-guidance">
-            <summary>{mediaCopy.helpHeading}</summary>
-            <p class="image-picker-help">
-              {!imageAudienceAllowed(props.visibility, props.privateEnabled)
-                ? mediaCopy.scope
-                : mediaCopy.unsupported}
-            </p>
-          </details>
-        }
-      >
-        <div class="image-picker-toolbar">
-          <button
-            type="button"
-            class="quiet-button"
-            disabled={
-              !allowed() || props.busy || reading() || props.images.length >= imageLimits.count
-            }
-            onClick={() => input?.click()}
-          >
-            {mediaCopy.add}
-          </button>
-          <span class="image-picker-count">{mediaCopy.count(props.images.length)}</span>
-          <input
-            ref={(el) => {
-              input = el;
-            }}
-            hidden
-            type="file"
-            accept={imageAccept}
-            multiple
-            tabindex={-1}
-            aria-label={mediaCopy.add}
-            disabled={!allowed() || props.busy || reading()}
-            onChange={(event) => {
-              const files = Array.from(event.currentTarget.files ?? []);
-              event.currentTarget.value = '';
-              void selectFiles(files);
-            }}
-          />
-        </div>
-        <p class="image-picker-help">
-          {!imageAudienceAllowed(props.visibility, props.privateEnabled)
-            ? mediaCopy.scope
-            : !props.enabled
-              ? mediaCopy.unsupported
-              : mediaCopy.limits}
-        </p>
-      </Show>
-      <Show
-        when={
-          props.enabled &&
-          (imageAudienceAllowed(props.visibility, props.privateEnabled) || props.images.length > 0)
-        }
-      >
-        <p class="image-picker-disclosure">
-          {props.visibility === 'public' || props.visibility === 'unlisted'
-            ? mediaCopy.beforeSubmit
-            : mediaCopy.beforePrivateSubmit}
+      {/* Why the add button is off is said where the images would go; the limits wait
+          until something is chosen, next to what an upload will do. */}
+      <Show when={offered() && (!scopeAllowed() || !props.enabled)}>
+        <p class={cn('image-picker-help', quiet)}>
+          {!scopeAllowed() ? mediaCopy.scope : mediaCopy.unsupported}
         </p>
       </Show>
       <Show when={reading()}>
-        <p role="status" class="image-picker-status">
+        <p role="status" class={cn('image-picker-status', quiet)}>
           {mediaCopy.reading}
         </p>
       </Show>
       <Show when={error()}>
-        <p role="alert" class="image-picker-error">
+        <p role="alert" class="text-destructive">
           {error()}
         </p>
       </Show>
       <Show when={props.images.length > 0}>
-        <p class="image-picker-help">{mediaCopy.altHelp}</p>
-        <ol class="image-picker-list" aria-label={mediaCopy.list}>
+        <p class={cn('image-picker-help', quiet)}>{mediaCopy.altHelp}</p>
+        <ol class="grid gap-3" aria-label={mediaCopy.list}>
           <For each={props.images} keyed={(image) => image.id}>
             {(image, index) => (
-              <li class="image-picker-item">
+              <li class="flex items-start gap-3 rounded-lg border bg-background p-3">
                 <Show when={localImagePreview(image())}>
                   {(src) => (
                     <img
-                      class="image-picker-preview"
+                      class="image-picker-preview aspect-4/3 h-auto w-30 shrink-0 rounded-md bg-muted object-cover @max-[420px]/column:w-22"
                       src={src()}
                       alt={image().alt || mediaCopy.preview(index() + 1)}
                       width={120}
@@ -262,10 +289,11 @@ export default function ImagePicker(props: {
                     />
                   )}
                 </Show>
-                <div class="image-picker-details">
-                  <label class="image-picker-alt">
+                <div class="grid min-w-0 flex-1 gap-2">
+                  <label class="image-picker-alt grid gap-1.5 font-medium">
                     <span>{mediaCopy.altLabel(index() + 1)}</span>
-                    <textarea
+                    <Textarea
+                      class="min-h-0 font-normal phone:scroll-mb-[calc(56px+0.75rem+env(safe-area-inset-bottom))]"
                       rows={2}
                       maxlength={imageLimits.alt}
                       value={image().alt}
@@ -273,40 +301,65 @@ export default function ImagePicker(props: {
                       onInput={(event) => props.onAlt(image().id, event.currentTarget.value)}
                     />
                   </label>
-                  <p class="image-picker-status" role="status">
-                    {imageUploadText(props.uploads[image().id])}
-                  </p>
-                  <div class="image-picker-actions">
-                    <button
-                      type="button"
-                      class="quiet-button"
-                      disabled={props.busy || !!resolving()}
-                      onClick={(event) => removeImage(image().id, index(), event.currentTarget)}
+                  <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <p
+                      class={cn(
+                        'image-picker-status min-w-0 flex-[1_1_12rem]',
+                        quiet,
+                        /^(unresolved|uncertain)$/.test(props.uploads[image().id]?.phase ?? '') &&
+                          'text-amber-700 dark:text-amber-400',
+                      )}
+                      role="status"
+                      data-phase={props.uploads[image().id]?.phase ?? 'local'}
                     >
-                      {mediaCopy.remove(index() + 1)}
-                    </button>
-                    <Show
-                      when={
-                        props.uploads[image().id]?.phase === 'unresolved' &&
-                        props.uploads[image().id]?.location
-                      }
-                    >
-                      <button
-                        type="button"
-                        class="quiet-button"
-                        disabled={props.busy || !!resolving() || !props.enabled}
-                        onClick={() => void resolveUpload(image().id)}
+                      {imageUploadText(props.uploads[image().id])}
+                    </p>
+                    <div class="image-picker-actions ml-auto flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        class="order-1 hover:text-destructive"
+                        disabled={props.busy || !!resolving()}
+                        onClick={(event) => removeImage(image().id, index(), event.currentTarget)}
                       >
-                        {resolving() === image().id ? mediaCopy.resolving : mediaCopy.resolve}
-                      </button>
-                    </Show>
+                        {mediaCopy.remove(index() + 1)}
+                      </Button>
+                      <Show
+                        when={
+                          props.uploads[image().id]?.phase === 'unresolved' &&
+                          props.uploads[image().id]?.location
+                        }
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-busy={resolving() === image().id ? 'true' : undefined}
+                          disabled={props.busy || !!resolving() || !props.enabled}
+                          onClick={() => void resolveUpload(image().id)}
+                        >
+                          {resolving() === image().id ? mediaCopy.resolving : mediaCopy.resolve}
+                        </Button>
+                      </Show>
+                    </div>
                   </div>
                 </div>
               </li>
             )}
           </For>
         </ol>
+        <div class="grid gap-1">
+          <Show when={props.enabled}>
+            <p class={cn('image-picker-disclosure', quiet)}>
+              {props.visibility === 'public' || props.visibility === 'unlisted'
+                ? mediaCopy.beforeSubmit
+                : mediaCopy.beforePrivateSubmit}
+            </p>
+          </Show>
+          <p class={cn('image-picker-help', quiet)}>{mediaCopy.limits}</p>
+        </div>
       </Show>
     </fieldset>
   );
+
+  return { toolbar, body };
 }

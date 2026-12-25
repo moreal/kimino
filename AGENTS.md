@@ -25,6 +25,11 @@ Do not substitute Mastodon REST endpoints or S2S inbox POSTs for C2S.
   concrete network/storage adapters here (only `infrastructure/sanitize` is
   allowed) and use `domain`/`application` as types only; dependency boundaries
   are enforced in `application/architecture.test.ts`.
+- `src/components/ui/`, `src/solid-ui.css`, `src/lib/utils.ts`: SolidUI (shadcn for
+  Solid 2) as `solidui-cli` writes it. Leave these unmodified; there is no separate design
+  system. Style app components with Tailwind classes and SolidUI's theme variables; layout
+  breakpoints and touch targets live in `src/app.css`, their numbers in
+  `presentation/design-tokens.ts`.
 - `src/infrastructure/`: DOMPurify sanitizer, browser preferences (IDs only, no
   drafts/tokens/content) and clearly labeled read-only example content.
 - `compose.yaml`, `dev/`, `scripts/c2s-*`: real ONI fixture and local TLS.
@@ -55,6 +60,7 @@ Do not expose `.local/c2s-credentials.json` or request bodies in logs/review out
 
 - Solid **2** uses `@solidjs/web` for JSX and DOM, lowercase HTML attributes,
   split effects, and microtask-batched signals. Keep the Solid runtime packages pinned to matching versions.
+  SolidUI's controlled fields report through `onValueChange`/`onCheckedChange`, not `onInput`.
   Do not import `solid-js/web`, `onMount`, or Solid 1 router/start dependencies.
 - Keep activity evaluation pure, deterministic and independently tested. Server
   delivery is the trust boundary; never imply browser signature verification.

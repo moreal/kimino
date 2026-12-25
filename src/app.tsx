@@ -18,6 +18,8 @@ import { RevealWarnedContext } from './presentation/solid/reveal-preference';
 import { copy, disconnectLabel } from './presentation/copy';
 import { WIDE_QUERY } from './presentation/design-tokens';
 import { actorSheetIsSelf } from './presentation/view-flags';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
 import Icon from './components/Icons';
 import ConnectionPanel from './components/ConnectionPanel';
 import ReadContinuation from './components/ReadContinuation';
@@ -109,11 +111,14 @@ export function RenderFailure(error: () => unknown) {
     return value instanceof Error ? value.message : String(value);
   };
   return (
-    <div role="alert" class="app-error">
-      <p>{copy.renderFailure}</p>
+    <div
+      role="alert"
+      class="app-error mx-auto my-12 grid max-w-xl gap-3 rounded-xl border border-destructive/30 p-6 text-sm"
+    >
+      <p class="font-medium text-destructive">{copy.renderFailure}</p>
       <details>
         <summary>{copy.renderFailureDetail}</summary>
-        <pre>{message()}</pre>
+        <pre class="text-xs wrap-anywhere whitespace-pre-wrap">{message()}</pre>
       </details>
     </div>
   );
@@ -189,13 +194,15 @@ export default function App(props: {
   };
   const missingSelection = () => (
     <Show when={state().threadMissing}>
-      <div class="conversation-bar">
-        <button class="back-button" onClick={shell.closeThread}>
+      <div class="flex items-center border-b px-1.5 py-1">
+        <Button variant="ghost" class="back-button" onClick={() => shell.closeThread()}>
           <Icon name="arrow-left" />
           {copy.back}
-        </button>
+        </Button>
       </div>
-      <p class="missing-parent">{copy.missingSelection}</p>
+      <p class="missing-parent px-(--page) py-3 text-sm text-muted-foreground">
+        {copy.missingSelection}
+      </p>
     </Show>
   );
   return (
@@ -208,12 +215,17 @@ export default function App(props: {
     >
       <RevealWarnedContext value={revealWarned}>
         <div
-          class={connected() ? 'app-shell' : 'app-shell app-shell--landing'}
+          class={cn(
+            'app-shell mx-auto min-h-dvh',
+            connected()
+              ? 'grid max-w-[900px] grid-cols-[184px_minmax(0,640px)] gap-6 px-6 wide:max-w-7xl wide:grid-cols-[200px_minmax(0,620px)_minmax(280px,360px)] gutter:max-w-[1400px] gutter:grid-cols-[220px_minmax(0,640px)_minmax(380px,460px)] phone:block phone:p-0'
+              : 'app-shell--landing max-w-[592px] px-4 phone:p-0',
+          )}
           data-density={state().density}
         >
           <a
             href={SKIP_TARGETS[placement().skipTarget]}
-            class="skip-link"
+            class="skip-link fixed top-2 left-2 z-50 -translate-y-20 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground outline-none focus:translate-y-0 focus-visible:ring-3 focus-visible:ring-ring/50"
             onClick={(event) => {
               const target = document.querySelector<HTMLElement>(
                 SKIP_TARGETS[placement().skipTarget],
@@ -236,7 +248,17 @@ export default function App(props: {
             onRevealWarned={shell.setRevealWarned}
             pendingAccount={pendingAccount()}
           />
-          <main id="main-content" class="main-column" tabindex={-1} onKeyDown={onMainKeyDown}>
+          <main
+            id="main-content"
+            class={cn(
+              'main-column @container/column min-w-0 bg-background outline-none [--page:--spacing(6)] phone:[--page:--spacing(4)]',
+              connected()
+                ? 'min-h-dvh border-x phone:border-x-0 phone:pb-[calc(56px+env(safe-area-inset-bottom))]'
+                : 'mt-6 rounded-xl border phone:mt-0 phone:rounded-none phone:border-0',
+            )}
+            tabindex={-1}
+            onKeyDown={onMainKeyDown}
+          >
             <Show when={state().readBudget}>
               {(progress) => (
                 <ReadContinuation
@@ -294,7 +316,7 @@ export default function App(props: {
           <Show
             when={connected()}
             fallback={
-              <aside class="context-column landing-aside">
+              <aside class="py-4 phone:px-4">
                 <CompatibilityNote />
               </aside>
             }
@@ -364,6 +386,7 @@ export default function App(props: {
                     )}
                   </Show>
                   <RelationshipControl
+                    hideAddress
                     target={state().actorSheet!.id}
                     state={state().relationships}
                     self={state().actor?.id}

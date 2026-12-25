@@ -1,5 +1,7 @@
 import { createSignal, Show } from 'solid-js';
 import { connectionCopy as text } from '../presentation/copy';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
 import Icon from './Icons';
 
 /**
@@ -9,31 +11,44 @@ import Icon from './Icons';
  * offered at most once per page session so it can be dismissed for good. On a phone the
  * sentence is clipped to one line until 자세히 opens it (the control is hidden elsewhere).
  */
-export default function SessionHint(props: { shown: boolean; onDismiss: () => void }) {
+export default function SessionHint(props: {
+  shown: boolean;
+  onDismiss: () => void;
+  class?: string;
+}) {
   const [open, setOpen] = createSignal(false);
   return (
     <Show when={props.shown}>
-      <div class={open() ? 'session-hint session-hint--open' : 'session-hint'}>
-        <Icon name="lock" class="icon--sm" />
-        <p id="session-hint-text">{text.sessionHint}</p>
-        <button
-          type="button"
-          class="text-button session-hint-more"
+      <div
+        class={cn(
+          'session-hint flex items-center gap-2 border-b bg-muted/50 px-(--page) text-xs text-muted-foreground',
+          props.class,
+        )}
+      >
+        <Icon name="lock" class="size-3.5" />
+        <p id="session-hint-text" class={cn('min-w-0 flex-1 py-1.5', !open() && 'phone:truncate')}>
+          {text.sessionHint}
+        </p>
+        <Button
+          variant="ghost"
+          size="xs"
+          class="hidden phone:-my-1 phone:inline-flex"
           aria-expanded={open() ? 'true' : 'false'}
           aria-controls="session-hint-text"
           onClick={() => setOpen((value) => !value)}
         >
           {open() ? text.sessionHintLess : text.sessionHintMore}
-        </button>
-        <button
-          type="button"
-          class="icon-button session-hint-dismiss"
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          class="-my-0.5 -mr-2 phone:-my-1"
           aria-label={text.sessionHintDismiss}
           title={text.sessionHintDismiss}
-          onClick={props.onDismiss}
+          onClick={() => props.onDismiss()}
         >
-          <Icon name="close" class="icon--sm" />
-        </button>
+          <Icon name="close" />
+        </Button>
       </div>
     </Show>
   );

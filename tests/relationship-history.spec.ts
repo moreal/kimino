@@ -170,7 +170,7 @@ for (const exit of ['이 사람의 글만 보기', '이 작성자의 글 숨기�
       .first()
       .getByRole('button', { name: /정보 보기/ })
       .click();
-    const sheet = page.locator('dialog.actor-sheet');
+    const sheet = page.locator('.actor-sheet');
     const undo = sheet.getByRole('button', { name: '팔로우 취소', exact: true });
     await expect(undo).toBeVisible();
     server.long(true);

@@ -7,6 +7,9 @@ import { readingCopy } from '../presentation/copy-reading';
 import { shortcutFor } from '../presentation/keyboard';
 import { safeHttpUrl } from '../presentation/links';
 import { isMentionOnly } from '../presentation/feed';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
+import ExternalLink from './ExternalLink';
 import Icon from './Icons';
 import NoteWithReply from './NoteWithReply';
 import { inComposer, isEditable, moveCursor, shortcutKey } from './shortcuts';
@@ -134,13 +137,17 @@ export default function ConversationView(props: {
       ref={(el) => (section = el)}
       onKeyDown={onKeyDown}
     >
-      <div class="conversation-bar">
-        <button class="back-button" onClick={props.vm.closeThread}>
+      <div class="flex items-center justify-between border-b py-1 pr-(--page) pl-1.5">
+        <Button variant="ghost" class="back-button" onClick={() => props.vm.closeThread()}>
           <Icon name="arrow-left" />
           {copy.back}
-        </button>
+        </Button>
         <Show when={props.standalone}>
-          <h2 id="conversation-heading" class="conversation-heading" tabindex={-1}>
+          <h2
+            id="conversation-heading"
+            class="rounded-sm text-sm font-medium outline-none focus-visible:underline focus-visible:underline-offset-4"
+            tabindex={-1}
+          >
             {copy.thread}
           </h2>
         </Show>
@@ -149,27 +156,24 @@ export default function ConversationView(props: {
         <Show
           when={!missingParentGone() && !missingParentHidden()}
           fallback={
-            <div class="missing-parent">
+            <div class="missing-parent border-b bg-muted/50 px-(--page) py-3 text-sm text-muted-foreground">
               {missingParentHidden() ? readingCopy.hiddenParent : copy.parentDeleted}
             </div>
           }
         >
-          <div class="missing-parent">
+          <div class="missing-parent border-b bg-muted/50 px-(--page) py-3 text-sm text-muted-foreground">
             {copy.missingParent}{' '}
             <Show when={missingParentLink()} fallback={<span>{copy.missingParentNoLink}</span>}>
-              <a href={missingParentLink()} target="_blank" rel="noopener noreferrer">
-                {copy.missingParentLink}
-                <Icon name="external" class="icon--sm" />
-              </a>
+              <ExternalLink href={missingParentLink()}>{copy.missingParentLink}</ExternalLink>
             </Show>
           </div>
         </Show>
       </Show>
       <Show when={ancestors().length}>
-        <div class="thread-ancestors" role="group" aria-label={copy.ancestorsLabel}>
+        <div role="group" aria-label={copy.ancestorsLabel}>
           <For each={ancestors()}>
             {(parent, index) => (
-              <div class="thread-parent thread-ancestor">
+              <div class="thread-parent thread-ancestor relative after:absolute after:top-13 after:-bottom-3 after:left-[calc(var(--page)+--spacing(4))] after:w-px after:bg-border [&_.note-card]:border-b-0">
                 {card(parent, false, () => ancestorAdjacent(index()))}
               </div>
             )}
@@ -178,20 +182,38 @@ export default function ConversationView(props: {
       </Show>
       <div class="thread-focus">{card(props.thread, true, focusAdjacent)}</div>
       <Show when={mentionOnly()}>
-        <p class="thread-note">{copy.mentionThread}</p>
+        <p class="border-b bg-muted/50 px-(--page) py-3 text-sm text-muted-foreground">
+          {copy.mentionThread}
+        </p>
       </Show>
-      <h2 class="conversation-label">{copy.conversationLabel}</h2>
-      <For each={descendants()} fallback={<p class="feed-footnote">{copy.noReplies}</p>}>
+      <h2 class="conversation-label px-(--page) pt-4 pb-2 text-sm font-medium text-muted-foreground">
+        {copy.conversationLabel}
+      </h2>
+      <For
+        each={descendants()}
+        fallback={<p class="px-(--page) py-4 text-sm text-muted-foreground">{copy.noReplies}</p>}
+      >
         {(node, index) => (
           <div
-            class={node.flattened ? 'thread-reply thread-reply--flat' : 'thread-reply'}
+            class={cn(
+              'thread-reply relative pl-[calc(min(var(--depth),3)*--spacing(6))] phone:pl-[calc(min(var(--depth),2)*--spacing(4))] [&_.note-card]:border-b-0',
+              node.flattened && 'thread-reply--flat',
+              visualDepth(node) === 0
+                ? 'border-t'
+                : 'before:absolute before:inset-y-0 before:left-[calc(var(--page)+(min(var(--depth),3)-1)*--spacing(6)+--spacing(4))] before:w-px before:bg-border phone:before:left-[calc(var(--page)+(min(var(--depth),2)-1)*--spacing(4)+--spacing(2))]',
+            )}
             data-depth={visualDepth(node)}
             style={{ '--depth': String(visualDepth(node)) }}
           >
             <Show when={threadCue(node, props.state.actor)}>
               {(cue) => (
-                <p class="reply-cue">
-                  <Icon name="corner-down-right" class="icon--sm" />
+                <p
+                  class={cn(
+                    'reply-cue px-(--page) pt-2 text-xs text-muted-foreground',
+                    !node.flattened && (visualDepth(node) === 3 ? 'hidden phone:block' : 'hidden'),
+                  )}
+                >
+                  <Icon name="corner-down-right" class="mr-1 inline size-3" />
                   {cue()}
                 </p>
               )}

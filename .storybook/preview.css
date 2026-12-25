@@ -1,0 +1,5 @@
+/* The canvas sits on the app's own background so components read as they do in the product. */
+body.sb-show-main {
+  background: var(--background);
+  color: var(--foreground);
+}

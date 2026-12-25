@@ -22,4 +22,6 @@ export const readingCopy = {
   demo: '이 작성자의 글을 숨겼어요. 둘러보기를 나가거나 새로고침하면 초기화돼요.',
   restored: '이 작성자의 글을 다시 표시해요.',
   restoredDemo: '이 작성자의 글을 다시 표시해요. 둘러보기의 변경은 메모리에만 남아요.',
+  /** The visible word on each restore button; its accessible name stays `restore(name)`. */
+  restoreAction: '숨기기 취소',
 };

@@ -2,9 +2,15 @@ import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
 import { connectionCopy as text, copy, DEV_SERVER_URL } from '../presentation/copy';
 import FailureAlert from './FailureAlert';
 import { mediaCopy } from '../presentation/copy-media';
+import { Button } from '~/components/ui/button';
+import { Checkbox } from '~/components/ui/checkbox';
+import { Input } from '~/components/ui/input';
+import { Label } from '~/components/ui/label';
+import { Separator } from '~/components/ui/separator';
+import { Spinner } from '~/components/ui/spinner';
+import Disclosure from './Disclosure';
+import ExternalLink from './ExternalLink';
 import Icon from './Icons';
-import Button from './ui/Button';
-import { TextInput } from './ui/Field';
 
 /**
  * Landing: a read-only preview first, then a clearly separated connection form.
@@ -38,23 +44,27 @@ export default function ConnectionPanel(props: {
     },
   );
   return (
-    <section class="connection-panel">
-      <h1>{text.tagline}</h1>
-      <p class="welcome-description">{text.taglineHelp}</p>
-      <div class="welcome-preview">
+    <section class="connection-panel grid gap-6 p-6 phone:p-4">
+      <header class="grid gap-1.5">
+        <h1 class="font-heading text-2xl font-semibold tracking-tight">{text.tagline}</h1>
+        <p class="text-sm text-muted-foreground">{text.taglineHelp}</p>
+      </header>
+      <div class="grid gap-2">
+        {/* Outlined: an invitation that never competes with the form's one primary. */}
         <Button
-          variant="primary"
-          type="button"
-          class="explore-button"
-          onClick={props.onExplore}
+          variant="outline"
+          size="lg"
+          class="justify-self-start phone:w-full"
+          onClick={() => props.onExplore()}
           disabled={props.busy}
         >
           {copy.exploreLabel} <Icon name="arrow-right" />
         </Button>
-        <p class="field-help">{text.previewHelp}</p>
+        <p class="text-sm text-muted-foreground">{text.previewHelp}</p>
       </div>
+      <Separator />
       <form
-        class="connection-form"
+        class="connection-form grid gap-4"
         aria-labelledby="connection-heading"
         onSubmit={(event) => {
           event.preventDefault();
@@ -66,69 +76,70 @@ export default function ConnectionPanel(props: {
           );
         }}
       >
-        <h2 id="connection-heading" class="connection-heading">
+        <h2 id="connection-heading" class="font-heading text-base font-medium">
           {text.accountHeading}
         </h2>
-        <details class="connection-guidance">
-          <summary>{text.credentialsHeading}</summary>
-          <p>{text.credentialsAddress}</p>
-          <p>{text.credentialsToken}</p>
-          <p>{text.credentialsCompatibility}</p>
-        </details>
-        <label>
-          <span id="actor-url-label">{text.actorUrlLabel}</span>
-          <TextInput
+        <Disclosure class="connection-guidance" summary={text.credentialsHeading}>
+          <div class="grid gap-1 pt-1 pl-4.5">
+            <p>{text.credentialsAddress}</p>
+            <p>{text.credentialsToken}</p>
+            <p>{text.credentialsCompatibility}</p>
+          </div>
+        </Disclosure>
+        <div class="grid gap-2">
+          <Label for="actor-url">{text.actorUrlLabel}</Label>
+          <Input
+            id="actor-url"
             type="url"
-            aria-labelledby="actor-url-label"
             aria-describedby="actor-url-help"
             required
             value={url()}
-            onInput={(event) => setUrl(event.currentTarget.value)}
+            onValueChange={(value) => setUrl(value)}
             placeholder={text.actorUrlPlaceholder}
             disabled={props.busy}
             autocomplete="url"
           />
           {/* Under the field, not between label and field: the answer comes after the ask. */}
-          <span id="actor-url-help" class="field-help field-help--inline">
+          <p id="actor-url-help" class="field-help--inline text-sm text-muted-foreground">
             {text.actorUrlHelp}
-          </span>
-        </label>
-        <label>
-          {text.tokenLabel}
-          <TextInput
+          </p>
+        </div>
+        <div class="grid gap-2">
+          <Label for="access-token">{text.tokenLabel}</Label>
+          <Input
+            id="access-token"
             type="password"
             value={token()}
-            onInput={(event) => setToken(event.currentTarget.value)}
+            onValueChange={(value) => setToken(value)}
             placeholder={text.tokenPlaceholder}
             disabled={props.busy}
             autocomplete="off"
           />
-        </label>
-        <div class="remember-field">
-          <label class="checkbox-label">
-            <input
-              type="checkbox"
+        </div>
+        <div class="remember-field grid gap-1">
+          <Label class="checkbox-label min-h-8 leading-snug touch:min-h-11">
+            <Checkbox
               checked={remember()}
-              onChange={(event) => setRemember(event.currentTarget.checked)}
+              onCheckedChange={(checked) => setRemember(!!checked)}
               disabled={props.busy}
             />
             <span>{text.remember}</span>
-          </label>
-          <p class="field-help">{remember() ? text.rememberHelp : text.tokenMemory}</p>
+          </Label>
+          <p class="text-sm text-muted-foreground">
+            {remember() ? text.rememberHelp : text.tokenMemory}
+          </p>
         </div>
-        <details class="connection-capabilities">
-          <summary>{mediaCopy.connectionOptions}</summary>
-          <label class="checkbox-label">
-            <input
-              type="checkbox"
+        <Disclosure summary={mediaCopy.connectionOptions}>
+          <Label class="checkbox-label min-h-8 leading-snug text-foreground touch:min-h-11">
+            <Checkbox
               checked={mediaEnabled()}
               disabled={props.busy}
-              onChange={(event) => setMediaEnabled(event.currentTarget.checked)}
+              onCheckedChange={(checked) => setMediaEnabled(!!checked)}
             />
             <span>{mediaCopy.enable}</span>
-          </label>
-          <p class="field-help">{mediaCopy.enableHelp}</p>
-        </details>
+          </Label>
+          <p>{mediaCopy.enableHelp}</p>
+        </Disclosure>
         <Show when={props.error}>
           <FailureAlert
             ref={(element) => (failure = element)}
@@ -137,41 +148,50 @@ export default function ConnectionPanel(props: {
             detail={props.errorDetail}
           />
         </Show>
-        <div class="connection-actions">
-          <Button variant="primary" disabled={props.busy} type="submit">
-            {props.busy ? text.connecting : text.connect} <Icon name="arrow-right" />
-          </Button>
-        </div>
+        <Button
+          size="lg"
+          class="justify-self-start phone:w-full"
+          disabled={props.busy}
+          aria-busy={props.busy ? 'true' : undefined}
+          type="submit"
+        >
+          <Show when={props.busy}>
+            <Spinner role="presentation" aria-label={undefined} aria-hidden="true" />
+          </Show>
+          {props.busy ? text.connecting : text.connect}
+          <Show when={!props.busy}>
+            <Icon name="arrow-right" />
+          </Show>
+        </Button>
       </form>
-      <details class="setup-help preview-privacy">
-        <summary>{text.previewPrivacy}</summary>
-        <p>{text.exploreHelp}</p>
-      </details>
-      <details class="setup-help">
-        <summary>{text.developerSummary}</summary>
-        <ol>
-          <For each={text.developerSteps}>
-            {(step) => (
-              <li>
-                <For each={step}>
-                  {(part) =>
-                    typeof part === 'string' ? (
-                      part
-                    ) : 'code' in part ? (
-                      <code>{part.code}</code>
-                    ) : (
-                      <a href={DEV_SERVER_URL} target="_blank" rel="noopener noreferrer">
-                        {part.link}
-                        <Icon name="external" class="icon--sm icon--trail" />
-                      </a>
-                    )
-                  }
-                </For>
-              </li>
-            )}
-          </For>
-        </ol>
-      </details>
+      <div class="grid gap-1">
+        <Disclosure summary={text.previewPrivacy}>
+          <p class="pl-4.5">{text.exploreHelp}</p>
+        </Disclosure>
+        <Disclosure summary={text.developerSummary}>
+          <ol class="grid list-decimal gap-2 pl-8.5">
+            <For each={text.developerSteps}>
+              {(step) => (
+                <li>
+                  <For each={step}>
+                    {(part) =>
+                      typeof part === 'string' ? (
+                        part
+                      ) : 'code' in part ? (
+                        <code class="rounded-sm bg-muted px-1 text-xs wrap-anywhere text-foreground">
+                          {part.code}
+                        </code>
+                      ) : (
+                        <ExternalLink href={DEV_SERVER_URL}>{part.link}</ExternalLink>
+                      )
+                    }
+                  </For>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Disclosure>
+      </div>
     </section>
   );
 }

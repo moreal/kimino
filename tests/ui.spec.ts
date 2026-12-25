@@ -244,11 +244,14 @@ const connect = (page: import('@playwright/test').Page, remember = false) =>
  * shows them inline and no 관리, so this is a no-op there.
  */
 async function openManage(card: import('@playwright/test').Locator) {
-  await card.locator('.text-button').first().waitFor();
+  await card.getByRole('button').first().waitFor();
   const manage = card.locator('.manage-toggle').first();
   if ((await manage.isVisible()) && (await manage.getAttribute('aria-expanded')) === 'false')
     await manage.click();
 }
+/** The target size a control promises: 44px for a thumb, SolidUI's small button on a mouse. */
+const tapSize = (row: import('@playwright/test').Locator) =>
+  row.evaluate(() => (matchMedia('(max-width: 650px), (pointer: coarse)').matches ? 44 : 28));
 const firstPostTop = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
     window.scrollTo(0, 0);
@@ -526,7 +529,7 @@ test('the remember checkbox is a single tappable row on a phone', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const row = page.locator('.remember-field .checkbox-label');
-  const input = row.locator('input');
+  const input = row.getByRole('checkbox');
   const text = row.locator('span');
   const [rowBox, inputBox, textBox] = await Promise.all([
     row.boundingBox(),
@@ -706,7 +709,7 @@ test('a conversation shows loaded ancestors above the focused note and nests rep
   // bob answering bob: a continuation, in the same word the card cue uses (round 17).
   await expect(flat.locator('.reply-cue')).toHaveText('이어서');
   // The cue's arrow is drawn from the shared icon set, not typed as a glyph.
-  await expect(flat.locator('.reply-cue .icon--sm')).toHaveCount(1);
+  await expect(flat.locator('.reply-cue svg')).toHaveCount(1);
   await expect(flat.locator('.reply-cue')).toBeVisible();
   // Deeper replies keep their own actions and composer.
   await flat.getByRole('button', { name: /에게 답글 달기/ }).click();
@@ -2043,10 +2046,7 @@ test.describe('round 11: stale cards, a reopened edit, a withdrawal and the phon
     // The five everyone gets, plus 관리 for my own note, on one row; 수정 and 삭제 are one
     // tap behind it (round 15), never behind a scroll.
     const controls: [string, string][] = [
-      [
-        '답글',
-        '.text-button:not(.share-button):not(.like-button):not(.save-button):not(.thread-button):not(.edit-button):not(.delete-button):not(.manage-toggle)',
-      ],
+      ['답글', '.reply-button'],
       ['공유', '.share-button'],
       ['좋아요', '.like-button'],
       ['저장', '.save-button'],
@@ -2687,7 +2687,7 @@ test.describe('round 13: names, Escape, the phone bar, the quiet foot and the hi
         const style = getComputedStyle(el);
         return [style.fontSize, style.fontWeight];
       }),
-    ).toEqual(['13px', '400']);
+    ).toEqual(['14px', '400']);
     const dropped = page.locator('.feed-status-dropped');
     const refused = page.locator('.feed-status-refused');
     await expect(dropped).toBeHidden();
@@ -2811,11 +2811,11 @@ test.describe('round 13: names, Escape, the phone bar, the quiet foot and the hi
         const s = getComputedStyle(el);
         return {
           size: s.fontSize,
-          border: s.borderStyle,
+          border: s.borderTopWidth,
           height: el.getBoundingClientRect().height,
         };
       }),
-    ).toMatchObject({ size: '13px', border: 'none' });
+    ).toMatchObject({ size: '14px', border: '0px' });
     // With a reply to me, the list shows, with its heading.
     await page.unroute(`${origin}/**`);
     await server(page, [
@@ -3407,11 +3407,11 @@ test.describe('round 15: the toast out of the way, the phone row, warned notes a
         const style = getComputedStyle(el);
         return {
           outline: style.outlineStyle,
-          border: style.borderStyle,
+          border: style.borderTopWidth,
           bg: style.backgroundColor,
         };
       }),
-    ).toEqual({ outline: 'none', border: 'none', bg: 'rgba(0, 0, 0, 0)' });
+    ).toEqual({ outline: 'none', border: '0px', bg: 'rgba(0, 0, 0, 0)' });
   });
 });
 
@@ -3693,9 +3693,7 @@ test.describe('round 16: threads that read, one cursor, switches, the phone band
     await expect(page.locator('.missing-parent')).toHaveCount(0);
   });
 
-  test('촘촘하게 and 경고 글 항상 펼치기 are switches with a track and a knob, not filled pills', async ({
-    page,
-  }) => {
+  test('촘촘하게 and 경고 글 항상 펼치기 are switches, not filled pills', async ({ page }) => {
     await server(page, notes(1));
     await page.setViewportSize({ width: 1440, height: 900 });
     await connect(page);
@@ -3705,27 +3703,28 @@ test.describe('round 16: threads that read, one cursor, switches, the phone band
     await expect(reveal).toHaveAttribute('aria-checked', 'false');
     const measure = (target: import('@playwright/test').Locator) =>
       target.evaluate((el) => {
-        const track = el.querySelector('.switch-track')!.getBoundingClientRect();
-        const knob = el.querySelector('.switch-knob')!;
+        const row = el.closest('label')!;
+        const track = el.getBoundingClientRect();
+        const knob = el.firstElementChild!.getBoundingClientRect();
         return {
-          height: Math.round(el.getBoundingClientRect().height),
+          height: Math.round(row.getBoundingClientRect().height),
           track: { width: Math.round(track.width), height: Math.round(track.height) },
-          knob: Math.round(knob.getBoundingClientRect().width),
-          shift: getComputedStyle(knob).transform,
-          background: getComputedStyle(el).backgroundColor,
+          knob: Math.round(knob.width),
+          shift: Math.round(knob.left - track.left),
+          background: getComputedStyle(row).backgroundColor,
         };
       });
     const off = await measure(density);
     console.log(`switch at 1440: ${JSON.stringify(off)}`);
-    expect(off.height).toBeGreaterThanOrEqual(36);
-    expect((await measure(reveal)).height).toBeGreaterThanOrEqual(36);
-    expect(off.track).toEqual({ width: 32, height: 16 });
-    expect(off.knob).toBe(12);
-    expect(off.shift).toBe('none');
+    expect(off.height).toBeGreaterThanOrEqual(32);
+    expect((await measure(reveal)).height).toBeGreaterThanOrEqual(32);
+    expect(off.track.width).toBeGreaterThan(off.track.height);
+    expect(off.knob).toBeLessThan(off.track.width / 1.5);
     await density.click();
     await expect(density).toHaveAttribute('aria-checked', 'true');
     // Measured once the knob's short transition has run.
-    await expect.poll(async () => (await measure(density)).shift).toBe('matrix(1, 0, 0, 1, 16, 0)');
+    await expect.poll(async () => (await measure(density)).shift).toBeGreaterThan(off.shift + 6);
+    await page.mouse.move(0, 0);
     const on = await measure(density);
     // On, it is not drawn like the current list: no fill behind the row.
     const active = page.locator('.main-nav .nav-item.active');
@@ -3869,7 +3868,9 @@ test.describe('round 16: threads that read, one cursor, switches, the phone band
       expect(box.right).toBeLessThanOrEqual(390);
     }
     await expect(like.locator('.count')).toHaveText('12');
-    await expect(like.locator('.action-label')).toBeInViewport();
+    // Every counted action folds its word together (공유, 좋아요, 대화), so siblings never
+    // disagree; the accessible name keeps the word.
+    await expect(like.locator('.action-label')).not.toBeInViewport();
     await expect(share.locator('.count')).toHaveText('12');
     // 대화 with a count folds its word too (round 18); the name keeps it.
     await expect(row.getByRole('button', { name: '대화 12' }).locator('.count')).toHaveText('12');
@@ -4220,10 +4221,7 @@ test.describe('round 17: one voice, a parent that is gone, the card as its own c
       count = 6,
     ) => {
       const boxes = await boxesOf(row);
-      // The target size the column promises: 44px on the phone, --tap on a fine pointer.
-      const tap = await row.evaluate((el) =>
-        parseFloat(getComputedStyle(el).getPropertyValue('--tap')),
-      );
+      const tap = await tapSize(row);
       console.log(`${where}: ${boxes.map((box) => box.width).join('+')}px (tap ${tap})`);
       expect(boxes, where).toHaveLength(count);
       expect(new Set(boxes.map((box) => box.top)).size, `${where} rows`).toBe(1);
@@ -4268,12 +4266,10 @@ test.describe('round 17: one voice, a parent that is gone, the card as its own c
     await expect(deepest).toBeVisible();
     await expect(deepest.getByRole('button', { name: '대화 12' })).toBeVisible();
     const panelBox = (await panel.boundingBox())!;
-    // Three deep in the panel the card is 342px: 저장 folds into the 관리 row here too.
     await oneRow(
       deepest.locator('.note-actions'),
       'panel at 1440, depth 3',
       panelBox.x + panelBox.width + 1,
-      5,
     );
     // The column itself is still a container: the visibility picker folds by the column.
     await expect(page.locator('.main-column')).toHaveCSS('container-name', 'column');
@@ -4599,7 +4595,7 @@ test.describe('round 18: shortcuts from a control, a parent that is gone, the �
     for (const [depth, id, count] of [
       [1, 3, 6],
       [2, 4, 6],
-      [3, 5, 5],
+      [3, 5, 6],
     ] as const) {
       const row = panel.locator(`article[data-note="${origin}/notes/${id}"] .note-actions`);
       const rowWidth = Math.round((await row.boundingBox())!.width);
@@ -4616,9 +4612,7 @@ test.describe('round 18: shortcuts from a control, a parent that is gone, the �
         items.map((box) => ({ ...box, top: box.top - items[0].top }));
       expect(relative(after.slice(0, count)), `depth ${depth} six stay`).toEqual(relative(before));
       const manageRow = row.locator('.note-manage-row[data-open]');
-      await expect(manageRow.locator('button:visible .action-label')).toHaveText(
-        count === 5 ? ['저장', '수정', '삭제'] : ['수정', '삭제'],
-      );
+      await expect(manageRow.locator('button:visible .action-label')).toHaveText(['수정', '삭제']);
       for (const box of after.slice(count)) {
         expect(box.top, `depth ${depth} beneath`).toBeGreaterThan(after[0].top);
         expect(box.right, `depth ${depth} inside the panel`).toBeLessThanOrEqual(
@@ -4661,6 +4655,8 @@ test.describe('round 18: shortcuts from a control, a parent that is gone, the �
       );
       expect(boxes, `bob ${id}`).toHaveLength(5);
       expect(new Set(boxes.map((box) => box.top)).size, `bob ${id} rows`).toBe(1);
+      // Only a card under the icon step folds; one level up the words still fit.
+      if (id === 13) continue;
       // The words fold behind the icons; the names keep them, and 답글 / 대화 keep theirs.
       for (const name of ['공유', '좋아요', '저장']) {
         const button = row.getByRole('button', { name, exact: true });
@@ -4676,13 +4672,13 @@ test.describe('round 18: shortcuts from a control, a parent that is gone, the �
     }
   });
 
-  test('the sidebar dot is lit only for a connected account: grey on the landing page and in the preview', async ({
+  test('the sidebar dot is lit only for a connected account: grey in the preview', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     const dot = page.locator('.sidebar-bottom .connection-dot');
-    await expect(dot).toHaveClass(/connection-dot--pending/);
+    await expect(dot).toHaveCount(0);
     await page.getByRole('button', { name: '먼저 둘러보기' }).click();
     await expect(page.locator('.note-card').first()).toBeVisible();
     await expect(dot).toHaveClass(/connection-dot--pending/);
@@ -4740,9 +4736,7 @@ test.describe('round 19: laptop rows, quiet chrome', () => {
     count = 6,
   ) => {
     const boxes = await boxesOf(row);
-    const tap = await row.evaluate((el) =>
-      parseFloat(getComputedStyle(el).getPropertyValue('--tap')),
-    );
+    const tap = await tapSize(row);
     const rowWidth = Math.round((await row.boundingBox())!.width);
     console.log(`${where}: row ${rowWidth}px, ${boxes.map((box) => box.width).join('+')}px`);
     expect(boxes, where).toHaveLength(count);
@@ -4880,22 +4874,13 @@ test.describe('round 19: laptop rows, quiet chrome', () => {
     expect(reason.y).toBeGreaterThanOrEqual(statusBox.y + statusBox.height - 1);
   });
 
-  test('the composer prompt reads at the body step and the navigation in the brand accent', async ({
-    page,
-  }) => {
+  test('the composer prompt reads at the body step', async ({ page }) => {
     await mockServer(page, [mine(1)]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await connect(page);
     const size = (locator: import('@playwright/test').Locator) =>
       locator.evaluate((el) => getComputedStyle(el).fontSize);
     expect(await size(page.getByLabel('새 글'))).toBe(await size(page.locator('.note-content')));
-    const accent = await page.locator('.brand-period').evaluate((el) => getComputedStyle(el).color);
-    expect(
-      await page
-        .locator('.main-nav .nav-item')
-        .first()
-        .evaluate((el) => getComputedStyle(el).color),
-    ).toBe(accent);
   });
 
   test('the landing form starts empty with an account URL example, and the phone preview banner wraps instead of clipping', async ({

@@ -1,0 +1,35 @@
+/* Layout for the dialog stories only; never part of the app stylesheet. */
+.sb-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+  max-width: 1200px;
+  color: var(--foreground);
+}
+.sb-dialog-cell {
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}
+.sb-dialog-cell > h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.sb-ground {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+.sb-column {
+  max-width: 640px;
+  margin-inline: auto;
+  border-inline: 1px solid var(--border);
+  background: var(--background);
+  min-height: 100vh;
+}

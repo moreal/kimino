@@ -2,13 +2,23 @@ import { createSignal, Show } from 'solid-js';
 import type { ReactionKind, TimelineNote } from '../domain/social';
 import { copy, joinLine } from '../presentation/copy';
 import { reactedBy, withCount } from '../presentation/note-display';
+import { cn } from '~/lib/utils';
+import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import Icon from './Icons';
-import Button from './ui/Button';
-import './NoteActions.css';
+
+/**
+ * The row's steps are the card's own width (`CONTAINER_STEPS.card` in design-tokens.ts), so a
+ * reply nested in a narrow panel folds by what it has, not by the window: under 512px my own
+ * card tucks 수정/삭제 behind 관리, under 420px a counted control folds its word, under 388px
+ * the words step down a size, under 350px 저장 folds too, under 300px others' words fold.
+ */
+const action =
+  'border-0 px-2 font-normal text-muted-foreground aria-pressed:text-foreground @max-[512px]/card:gap-1 @max-[512px]/card:px-1 @max-[388px]/card:text-xs @max-[388px]/card:gap-0.5';
 
 /**
  * The reply / share / like / save / thread row under a note card. Every control names what
- * it does in its accessible name at every width; the stylesheet's card steps decide which
+ * it does in its accessible name at every width; the card's width decides which
  * words are drawn. A reaction that is in effect keeps its shape and carries a filled icon or state label,
  * so the state never rests on hue alone.
  *
@@ -58,22 +68,37 @@ export default function NoteActions(props: {
   const likeLabel = () => (liked() ? copy.reactions.liked : copy.reactions.like);
   const shareLabel = () => (shared() ? copy.reactions.shared : copy.reactions.share);
   const saveLabel = () => (props.saved ? copy.reactions.saved : copy.reactions.save);
+  /** A counted control keeps its number and folds its word first; the name keeps both. */
+  const word = (counted = false, foldable = false) =>
+    cn(
+      'action-label',
+      counted && '@max-[420px]/card:sr-only',
+      foldable && !props.own && '@max-[300px]/card:sr-only',
+    );
+  const foldsSave = () => props.own && !!(props.onEdit || props.onDelete);
   const save = (folded = false) => (
     <Button
       variant="ghost"
-      class={folded ? 'save-button save-button--folded' : 'save-button'}
+      size="sm"
+      class={cn(
+        action,
+        'save-button',
+        folded
+          ? 'save-button--folded hidden @max-[350px]/card:inline-flex'
+          : foldsSave() && '@max-[350px]/card:hidden',
+      )}
       aria-pressed={props.saved ? 'true' : 'false'}
       aria-label={saveLabel()}
       title={saveLabel()}
       onClick={() => props.onSave?.(props.note)}
     >
       <Icon name="bookmark" filled={props.saved} />
-      <span class="action-label">{saveLabel()}</span>
+      <span class={word(false, true)}>{saveLabel()}</span>
     </Button>
   );
   return (
     <footer
-      class="note-actions"
+      class="note-actions mt-1 compact:mt-0 -ml-2 flex flex-wrap items-center gap-y-1 @max-[512px]/card:-ml-1"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return;
         // While the delete confirmation is open, Escape here backs out of it - as it does
@@ -92,6 +117,8 @@ export default function NoteActions(props: {
     >
       <Button
         variant="ghost"
+        size="sm"
+        class={cn(action, 'reply-button')}
         disabled={props.disabled}
         onClick={() => props.onReply(props.note)}
         aria-label={copy.reply.label(props.author)}
@@ -100,13 +127,16 @@ export default function NoteActions(props: {
         <Icon name="reply" />
         <span class="action-label">{copy.reply.action}</span>
         <Show when={props.hasDraft}>
-          <span class="draft-badge">{copy.reply.draft}</span>
+          <Badge variant="secondary" class="draft-badge">
+            {copy.reply.draft}
+          </Badge>
         </Show>
       </Button>
       <Show when={props.onReact}>
         <Button
           variant="ghost"
-          class="reaction-button share-button"
+          size="sm"
+          class={cn(action, 'reaction-button share-button')}
           aria-pressed={shared() ? 'true' : 'false'}
           aria-busy={props.pending === 'share' ? 'true' : undefined}
           aria-label={withCount(shareLabel(), shares())}
@@ -115,15 +145,16 @@ export default function NoteActions(props: {
           disabled={props.disabled}
           onClick={() => props.onReact?.(props.note, 'share')}
         >
-          <Icon name="repeat" />
-          <span class="action-label">{shareLabel()}</span>
+          <Icon name="repeat" class={props.pending === 'share' ? 'animate-pulse' : undefined} />
+          <span class={word(!!shares(), true)}>{shareLabel()}</span>
           <Show when={shares()}>
-            <span class="count">{shares()}</span>
+            <span class="count tabular-nums">{shares()}</span>
           </Show>
         </Button>
         <Button
           variant="ghost"
-          class="reaction-button like-button"
+          size="sm"
+          class={cn(action, 'reaction-button like-button')}
           aria-pressed={liked() ? 'true' : 'false'}
           aria-busy={props.pending === 'like' ? 'true' : undefined}
           aria-label={withCount(likeLabel(), likes())}
@@ -132,10 +163,14 @@ export default function NoteActions(props: {
           disabled={props.disabled}
           onClick={() => props.onReact?.(props.note, 'like')}
         >
-          <Icon name="heart" filled={liked()} />
-          <span class="action-label">{copy.reactions.like}</span>
+          <Icon
+            name="heart"
+            filled={liked()}
+            class={props.pending === 'like' ? 'animate-pulse' : undefined}
+          />
+          <span class={word(!!likes(), true)}>{copy.reactions.like}</span>
           <Show when={likes()}>
-            <span class="count">{likes()}</span>
+            <span class="count tabular-nums">{likes()}</span>
           </Show>
         </Button>
       </Show>
@@ -145,7 +180,8 @@ export default function NoteActions(props: {
       <Show when={props.onThread}>
         <Button
           variant="ghost"
-          class="thread-button"
+          size="sm"
+          class={cn(action, 'thread-button')}
           data-thread={props.note.id}
           data-count={props.replies || undefined}
           aria-label={props.replies ? withCount(copy.thread, props.replies) : copy.threadOpen}
@@ -153,9 +189,9 @@ export default function NoteActions(props: {
           onClick={() => props.onThread?.(props.note)}
         >
           <Icon name="chat-stack" />
-          <span class="action-label">{copy.thread}</span>
+          <span class={word(!!props.replies)}>{copy.thread}</span>
           <Show when={props.replies}>
-            <span class="count">{props.replies}</span>
+            <span class="count tabular-nums">{props.replies}</span>
           </Show>
         </Button>
       </Show>
@@ -164,12 +200,12 @@ export default function NoteActions(props: {
       <Show when={props.own && (props.onEdit || props.onDelete)}>
         <Button
           variant="ghost"
-          class="manage-toggle"
-          type="button"
+          size="sm"
+          class={cn(action, 'manage-toggle ml-auto hidden @max-[512px]/card:inline-flex')}
           aria-label={copy.own.manageLabel}
           aria-expanded={manageOpen() ? 'true' : 'false'}
           title={copy.own.manageLabel}
-          ref={(el) => (manageToggle = el)}
+          ref={(el: HTMLButtonElement) => (manageToggle = el)}
           onClick={() => setManageOpen((open) => !open)}
         >
           <Icon name="more" />
@@ -177,7 +213,12 @@ export default function NoteActions(props: {
         </Button>
       </Show>
       <div
-        class="manage-group note-manage-row"
+        class={cn(
+          'note-manage-row contents',
+          manageOpen() || props.confirming
+            ? '@max-[512px]/card:flex @max-[512px]/card:basis-full @max-[512px]/card:gap-3'
+            : '@max-[512px]/card:hidden',
+        )}
         data-open={manageOpen() || props.confirming ? '' : undefined}
       >
         <Show when={props.own && props.onSave && (props.onEdit || props.onDelete)}>
@@ -186,8 +227,8 @@ export default function NoteActions(props: {
         <Show when={props.own && props.onEdit}>
           <Button
             variant="ghost"
-            class="edit-button"
-            type="button"
+            size="sm"
+            class={cn(action, 'edit-button')}
             disabled={props.disabled}
             aria-label={copy.own.editLabel}
             title={copy.own.edit}
@@ -202,13 +243,16 @@ export default function NoteActions(props: {
         <Show when={props.own && props.onDelete}>
           <Button
             variant="ghost"
-            class="delete-button"
-            type="button"
+            size="sm"
+            class={cn(
+              action,
+              'delete-button hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive aria-expanded:text-destructive',
+            )}
             disabled={props.disabled}
             aria-label={copy.own.deleteLabel}
             aria-expanded={props.confirming ? 'true' : 'false'}
             title={copy.own.delete}
-            ref={(el) => props.deleteRef?.(el)}
+            ref={(el: HTMLButtonElement) => props.deleteRef?.(el)}
             onClick={() => props.onDelete?.(props.note)}
           >
             <Icon name="trash" />

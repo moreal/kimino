@@ -6,7 +6,7 @@ import type { FailureMessage } from '../presentation/copy-failures';
 import type { ComposeOptions } from '../presentation/feed-selectors';
 import type { ImageDraft } from '../domain/images';
 import type { ImageUploadState } from '../application/image-types';
-import ImagePicker from './ImagePicker';
+import { createImagePicker } from './ImagePicker';
 import { mediaCopy } from '../presentation/copy-media';
 import { NOTE_LIMITS } from '../presentation/design-tokens';
 import { actorLabelOf } from '../presentation/actor-name';
@@ -21,12 +21,20 @@ import {
   visibilityOptions,
   visibilityText,
 } from '../presentation/note-body';
+import { cn } from '~/lib/utils';
+import { Avatar, AvatarFallback } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
+import { Spinner } from '~/components/ui/spinner';
+import { Textarea } from '~/components/ui/textarea';
+import Disclosure from './Disclosure';
 import FailureAlert from './FailureAlert';
 import Icon from './Icons';
-import './Composer.css';
 import WarningGate from './WarningGate';
-import Button from './ui/Button';
-import { TextArea, TextInput } from './ui/Field';
+
+/** Room kept under a focused field so a phone's fixed tab bar never covers it. */
+const clearOfTabs = 'phone:scroll-mb-[calc(56px+0.75rem+env(safe-area-inset-bottom))]';
 
 /**
  * The draft ceiling, the domain's. It is not a `maxlength`: silently swallowing the tail of
@@ -131,6 +139,8 @@ export default function Composer(props: {
    */
   const [expanded, setExpanded] = createSignal(false);
   const collapsed = () => !expanded() && !text() && !options().summary && !props.images?.length;
+  /** The collapsed prompt of the main composer shows its one line and nothing else. */
+  const hidesTools = () => collapsed() && !props.replyTo && !props.editing;
   const [readingImage, setReadingImage] = createSignal(false);
   const [pending, setPending] = createSignal(false);
   /** Past the ceiling the publish is refused here, before a request the server would reject. */
@@ -167,6 +177,32 @@ export default function Composer(props: {
     }
   }
   const busy = () => pending() || props.disabled;
+  /** The images' add button joins the action bar; their previews stay with the draft. */
+  const images = createImagePicker({
+    get images() {
+      return props.images ?? [];
+    },
+    get uploads() {
+      return props.uploads ?? {};
+    },
+    get enabled() {
+      return !!props.imageUploadEnabled;
+    },
+    get privateEnabled() {
+      return !!props.privateImageUploadEnabled;
+    },
+    get visibility() {
+      return visibility();
+    },
+    get busy() {
+      return !!busy();
+    },
+    onAdd: (image) => props.onAddImage?.(image),
+    onRemove: (id) => props.onRemoveImage?.(id),
+    onAlt: (id, alt) => props.onImageAlt?.(id, alt),
+    onResolve: (id) => props.onResolveImage?.(id) ?? Promise.resolve(),
+    onReading: setReadingImage,
+  });
   let errorEl: HTMLElement | undefined;
   // On a phone the composer can sit well below the page alert; bring the failure to the writer.
   createEffect(
@@ -192,7 +228,11 @@ export default function Composer(props: {
   };
   return (
     <form
-      class={collapsed() ? 'composer composer--collapsed' : 'composer'}
+      class={cn(
+        'composer grid grid-cols-1 gap-3 border-b px-(--page) py-4 text-sm compact:py-3',
+        clearOfTabs,
+        collapsed() && 'composer--collapsed',
+      )}
       onSubmit={submit}
       onKeyDown={onKeyDown}
       ref={(el) => {
@@ -210,23 +250,25 @@ export default function Composer(props: {
       }}
     >
       <Show when={props.editing}>
-        <div class="reply-heading">
+        <div class="reply-heading flex items-center gap-2 font-medium">
+          <Icon name="pencil" class="text-muted-foreground" />
           <span>{copy.editComposer.heading}</span>
         </div>
       </Show>
       <Show when={props.replyTo}>
-        <div class="reply-heading">
+        <div class="reply-heading flex items-center gap-2 font-medium">
+          <Icon name="reply" class="text-muted-foreground" />
           <span>{copy.composer.replyHeading(actorLabelOf(props.replyTo!.author, props.self))}</span>
         </div>
       </Show>
       <Show when={props.replyTo}>
         {(parent) => (
-          <blockquote class="compose-parent">
+          <blockquote class="compose-parent max-h-24 overflow-auto border-l-2 pl-3 text-muted-foreground">
             {/* A warning the reader has not opened still stands here: quoting the body into
                 the composer would walk straight past the gate the card puts in front of it. */}
             <Show
               when={hasContentWarning(parent())}
-              fallback={<div innerHTML={safeContent(parent().content)} />}
+              fallback={<div class="line-clamp-2" innerHTML={safeContent(parent().content)} />}
             >
               <WarningGate
                 summary={parent().summary!}
@@ -234,41 +276,46 @@ export default function Composer(props: {
                 onToggle={() => setParentOpen((value) => !value)}
               />
               <Show when={parentOpen()}>
-                <div innerHTML={safeContent(parent().content)} />
+                <div class="line-clamp-2" innerHTML={safeContent(parent().content)} />
               </Show>
             </Show>
           </blockquote>
         )}
       </Show>
+      <Show when={props.self}>
+        {(self) => (
+          <p
+            class={cn(
+              'compose-account hidden text-muted-foreground wrap-anywhere',
+              !hidesTools() && 'phone:block',
+            )}
+          >
+            {copy.composer.publishingAs(actorLabelOf(self().id, self()))}
+          </p>
+        )}
+      </Show>
       <Show when={warningOpen()}>
-        <label class="compose-warning">
-          <span class="compose-warning-label">
-            <Icon name="warning" class="icon--sm" />
+        <label class="compose-warning grid gap-1.5">
+          <span class="compose-warning-label flex items-center gap-1.5 font-medium">
+            <Icon name="warning" class="text-amber-600 dark:text-amber-400" />
             {contentCopy.warningLabel}
           </span>
-          <TextInput
+          <Input
             type="text"
             placeholder={contentCopy.warningPlaceholder}
             value={options().summary}
             maxlength={NOTE_LIMITS.summary}
             disabled={busy()}
-            ref={(el) => (warningInput = el)}
-            onInput={(event) => setOptions({ summary: event.currentTarget.value })}
+            ref={(el: HTMLInputElement) => (warningInput = el)}
+            onValueChange={(summary) => setOptions({ summary })}
           />
         </label>
       </Show>
-      <Show when={props.self}>
-        {(self) => (
-          <p class="compose-account">
-            {copy.composer.publishingAs(actorLabelOf(self().id, self()))}
-          </p>
-        )}
-      </Show>
-      <div class="compose-row">
-        <div class="avatar self" aria-hidden="true">
-          {copy.composer.self}
-        </div>
-        <label class="compose-input">
+      <div class="flex items-start gap-3">
+        <Avatar aria-hidden="true">
+          <AvatarFallback class="text-xs">{copy.composer.self}</AvatarFallback>
+        </Avatar>
+        <label class="compose-input min-w-0 flex-1">
           <span class="sr-only">
             {props.editing
               ? copy.editComposer.heading
@@ -277,7 +324,14 @@ export default function Composer(props: {
                 : copy.composer.newLabel}
           </span>
           {/* An edit starts full, so it asks no question: no placeholder at all. */}
-          <TextArea
+          <Textarea
+            class={cn(
+              'max-h-[50vh] resize-none bg-background md:text-base',
+              clearOfTabs,
+              hidesTools()
+                ? 'min-h-9 overflow-hidden py-1.5 phone:min-h-11 phone:py-2'
+                : 'min-h-20',
+            )}
             placeholder={
               props.editing
                 ? undefined
@@ -287,7 +341,6 @@ export default function Composer(props: {
             }
             value={text()}
             disabled={busy()}
-            rows={3}
             onFocus={() => setExpanded(true)}
             onInput={(event) => setText(event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -297,108 +350,132 @@ export default function Composer(props: {
           />
         </label>
       </div>
-      <div class="compose-options">
+      <Show
+        when={!props.editing}
+        fallback={<p class="text-xs text-muted-foreground">{mediaCopy.editPreserved}</p>}
+      >
+        <div class={hidesTools() ? 'hidden' : 'contents'}>{images.body}</div>
+      </Show>
+      <div class={cn('compose-options grid grid-cols-1 gap-2', hidesTools() && 'hidden')}>
         {/* The scope of a published note is reported, not offered: this client cannot
             reproduce the original recipients faithfully, so an edit leaves them alone. One
-            line says so; the footer does not repeat the word under it. */}
+            line says so, in place of the picker. */}
         <Show
           when={!props.editing}
           fallback={
-            <p class="compose-scope compose-scope--fixed">
+            <p class="compose-scope--fixed text-xs text-muted-foreground">
               {copy.editComposer.scopeFixed(visibilityText(props.editing!.visibility))}
             </p>
           }
         >
-          <fieldset class="visibility-picker" disabled={busy()}>
-            <legend class="sr-only">{contentCopy.visibilityLegend}</legend>
+          <RadioGroup
+            class="flex flex-wrap gap-x-4 gap-y-1 @max-[420px]/column:grid @max-[420px]/column:grid-cols-2"
+            aria-label={contentCopy.visibilityLegend}
+            value={visibility()}
+            disabled={busy()}
+            onValueChange={(value) => setOptions({ visibility: value as ComposeVisibility })}
+          >
             <For each={visibilityOptions}>
               {(option) => (
-                <label
-                  class={
-                    option.value === visibility()
-                      ? 'visibility-option visibility-option--active'
-                      : 'visibility-option'
-                  }
-                >
-                  <input
-                    type="radio"
-                    name={props.replyTo ? `visibility-${props.replyTo.id}` : 'visibility-new'}
+                <label class="visibility-option flex min-h-7 cursor-pointer items-center gap-2 has-data-disabled:cursor-not-allowed has-data-disabled:text-muted-foreground touch:min-h-11">
+                  <RadioGroupItem
                     value={option.value}
-                    checked={option.value === visibility()}
                     disabled={limits().disabled.includes(option.value)}
-                    onChange={() => setOptions({ visibility: option.value })}
                   />
                   <span>{option.label}</span>
                 </label>
               )}
             </For>
-          </fieldset>
+          </RadioGroup>
+          {/* Who the chosen scope reaches, right under the choice. The scope's own word is
+              already on the selected cell, so on screen only its meaning is repeated. */}
+          <p class="visibility flex items-start gap-2 text-muted-foreground">
+            <Icon name={visibilityInfo(visibility()).icon} class="mt-0.5" />
+            <span class="sr-only">{visibilityInfo(visibility()).label}</span>{' '}
+            <span>{composerAudienceDescription(visibility(), audience())}</span>
+          </p>
         </Show>
-        <Button
-          variant="ghost"
-          type="button"
-          class={warningOpen() ? 'warning-toggle warning-toggle--on' : 'warning-toggle'}
-          aria-pressed={warningOpen() ? 'true' : 'false'}
-          onClick={toggleWarning}
-          disabled={busy()}
-        >
-          {warningOpen() ? contentCopy.removeWarning : contentCopy.addWarning}
-        </Button>
       </div>
       <Show when={limits().hint}>
-        <p class="visibility-limit">{limits().hint}</p>
-      </Show>
-      <Show when={!props.editing} fallback={<p class="compose-scope">{mediaCopy.editPreserved}</p>}>
-        <ImagePicker
-          images={props.images ?? []}
-          uploads={props.uploads ?? {}}
-          enabled={!!props.imageUploadEnabled}
-          privateEnabled={!!props.privateImageUploadEnabled}
-          visibility={visibility()}
-          busy={!!busy()}
-          onAdd={(image) => props.onAddImage?.(image)}
-          onRemove={(id) => props.onRemoveImage?.(id)}
-          onAlt={(id, alt) => props.onImageAlt?.(id, alt)}
-          onResolve={(id) => props.onResolveImage?.(id) ?? Promise.resolve()}
-          onReading={setReadingImage}
-        />
+        <p class={cn('visibility-limit text-muted-foreground', hidesTools() && 'hidden')}>
+          {limits().hint}
+        </p>
       </Show>
       <Show when={audience()}>
         {(recipients) => (
-          <div class="reply-audience compose-scope">
-            <strong>{replyAudienceCopy.heading}</strong>
-            <Show when={recipients().available} fallback={<p>{replyAudienceCopy.unavailable}</p>}>
-              <Show
-                when={recipients().recipients.length}
-                fallback={<p>{replyAudienceCopy.empty}</p>}
-              >
-                <ul aria-label={replyAudienceCopy.heading}>
-                  <For each={recipients().recipients}>
-                    {(recipient) => (
-                      <li>
-                        <span>{recipient.label}</span> <span>{recipient.id}</span>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </Show>
-            </Show>
-          </div>
+          <Show
+            when={recipients().available && recipients().recipients.length}
+            fallback={
+              <div class="reply-audience flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                <strong class="font-medium text-foreground">{replyAudienceCopy.heading}</strong>
+                <p>
+                  {recipients().available ? replyAudienceCopy.empty : replyAudienceCopy.unavailable}
+                </p>
+              </div>
+            }
+          >
+            {/* The names say who at a glance; the exact addresses the reply goes to are one
+                click away, never guessed into handles. */}
+            <Disclosure
+              class="reply-audience text-xs"
+              summary={
+                <>
+                  <strong class="shrink-0 font-medium text-foreground">
+                    {replyAudienceCopy.heading}
+                  </strong>
+                  <span class="truncate font-normal">
+                    {joinLine(...recipients().recipients.map((recipient) => recipient.label))}
+                  </span>
+                </>
+              }
+            >
+              <ul class="grid gap-0.5 pl-4.5" aria-label={replyAudienceCopy.heading}>
+                <For each={recipients().recipients}>
+                  {(recipient) => (
+                    <li class="flex min-w-0 gap-2">
+                      <span class="max-w-[45%] truncate font-medium text-foreground">
+                        {recipient.label}
+                      </span>{' '}
+                      <span class="min-w-0 flex-1 truncate">{recipient.id}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Disclosure>
+          </Show>
         )}
       </Show>
-      <footer class="composer-footer">
-        <Show when={!props.editing}>
-          <span class="visibility">
-            {visibilityInfo(visibility()).label}{' '}
-            <span class="visibility-hint">
-              · {composerAudienceDescription(visibility(), audience())}
-            </span>
-          </span>
-        </Show>
-        <div class="compose-controls">
+      <footer
+        class={cn(
+          'composer-footer flex flex-wrap items-center justify-between gap-2',
+          hidesTools() && 'hidden',
+        )}
+      >
+        {/* The writing tools on the left, the count and the two decisions on the right. */}
+        <div class="-ml-2.5 flex min-w-0 flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            aria-pressed={warningOpen() ? 'true' : 'false'}
+            onClick={toggleWarning}
+            disabled={busy()}
+          >
+            <Icon
+              name="warning"
+              class={warningOpen() ? 'text-amber-600 dark:text-amber-400' : undefined}
+            />
+            {warningOpen() ? contentCopy.removeWarning : contentCopy.addWarning}
+          </Button>
+          <Show when={!props.editing}>{images.toolbar}</Show>
+        </div>
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
           {/* The number itself is not a live region: it would speak on every keystroke.
               Only crossing the ceiling is worth interrupting a writer for. */}
-          <span class={over() ? 'character-count character-count--over' : 'character-count'}>
+          <span
+            class={cn(
+              'character-count text-xs tabular-nums',
+              over() ? 'font-medium text-destructive' : 'text-muted-foreground phone:hidden',
+            )}
+          >
             {text().length.toLocaleString()} / {LIMIT.toLocaleString()}
             <Show when={over()}> · {contentCopy.overLimit}</Show>
           </span>
@@ -406,12 +483,16 @@ export default function Composer(props: {
             {over() ? contentCopy.overLimitHelp : ''}
           </span>
           <Button
-            variant="primary"
             type="submit"
+            class="order-2"
+            aria-busy={pending() ? 'true' : undefined}
             disabled={
               busy() || readingImage() || over() || (!text().trim() && !props.images?.length)
             }
           >
+            <Show when={pending()}>
+              <Spinner role="presentation" aria-label={undefined} aria-hidden="true" />
+            </Show>
             {props.editing
               ? pending()
                 ? copy.editComposer.pending
@@ -421,13 +502,11 @@ export default function Composer(props: {
                 : props.replyTo
                   ? copy.composer.publishReply
                   : copy.composer.publish}
-            <Icon name="external" />
           </Button>
           <Show when={(props.replyTo || props.editing) && props.onCancel}>
             <Button
               variant="ghost"
-              type="button"
-              class="compose-cancel"
+              class="compose-cancel order-1"
               onClick={() => props.onCancel?.()}
               disabled={busy()}
             >
@@ -447,20 +526,30 @@ export default function Composer(props: {
           />
         )}
       </Show>
-      <p class="draft-hint">
-        {joinLine(
-          text() ? copy.composer.draftKeptHere : '',
-          props.editing ? copy.composer.submitKeyEdit : copy.composer.submitKey,
-          props.replyTo || props.editing ? copy.composer.escapeCloses : '',
+      {/* The keys are for a keyboard: a touch screen without one is told only what it keeps. */}
+      <p
+        class={cn(
+          'draft-hint text-right text-xs text-muted-foreground',
+          hidesTools() && 'hidden',
+          !text() && 'pointer-coarse:hidden',
         )}
+      >
+        <Show when={text()}>
+          <span>{copy.composer.draftKeptHere}</span>
+        </Show>
+        <span class={cn('pointer-coarse:hidden', text() && "before:mx-1 before:content-['·']")}>
+          {joinLine(
+            props.editing ? copy.composer.submitKeyEdit : copy.composer.submitKey,
+            props.replyTo || props.editing ? copy.composer.escapeCloses : '',
+          )}
+        </span>
       </p>
       {/* What the "수정됨" marker depends on, once, behind a disclosure: it is the same on
           every edit, so it is not printed in full on every edit. */}
       <Show when={props.editing}>
-        <details class="edit-marker-hint">
-          <summary>{copy.editComposer.hintSummary}</summary>
-          <p>{copy.editComposer.hint}</p>
-        </details>
+        <Disclosure class="edit-marker-hint text-xs" summary={copy.editComposer.hintSummary}>
+          <p class="pl-4.5">{copy.editComposer.hint}</p>
+        </Disclosure>
       </Show>
     </form>
   );

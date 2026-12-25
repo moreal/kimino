@@ -1,0 +1,50 @@
+/* Story-only frames: a column of the app's own width around one shell component. */
+.story-sidebar {
+  width: 220px;
+  height: 640px;
+  display: flex;
+}
+.story-sidebar > .sidebar {
+  height: 100%;
+  width: 100%;
+}
+.story-main {
+  width: 640px;
+  max-width: 100%;
+  min-height: 0;
+  background: var(--background);
+}
+.story-main.main-column {
+  min-height: 0;
+}
+.story-context {
+  width: 460px;
+  height: 720px;
+  display: flex;
+}
+.story-context > .context-column {
+  display: flex;
+  width: 100%;
+  max-height: 100%;
+}
+.story-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 640px;
+}
+.story-label {
+  margin: 0 0 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.story-row {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}

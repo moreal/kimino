@@ -1,0 +1,162 @@
+/* Layout for the primitive stories only; never part of the app stylesheet. */
+.sb-stack {
+  display: grid;
+  gap: 2rem;
+  max-width: 1080px;
+  color: var(--foreground);
+}
+.sb-section {
+  display: grid;
+  gap: 0.75rem;
+}
+.sb-heading {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.sb-note {
+  margin: 0;
+  max-width: 64ch;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.sb-panel {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}
+
+/* Swatches */
+.sb-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+.sb-swatch {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--foreground);
+}
+.sb-swatch > span:first-child {
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.sb-swatch code,
+.sb-matrix code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sb-swatch small {
+  color: var(--muted-foreground);
+}
+
+/* Radii and shadows */
+.sb-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.sb-shape {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 88px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--foreground);
+}
+
+/* State matrices */
+.sb-matrix {
+  display: grid;
+  grid-template-columns: 112px repeat(var(--cols, 6), max-content);
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+}
+.sb-matrix > .sb-col {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.sb-matrix > code {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--foreground);
+}
+.sb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Fields */
+.sb-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+.sb-field {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.sb-field-help {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.sb-field-help--error {
+  color: var(--destructive);
+}
+
+/* Icons */
+.sb-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.5rem;
+}
+.sb-icon {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.sb-icon > span {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Row alignment: a field takes the free width beside its buttons. */
+.sb-align > input {
+  flex: 1 1 240px;
+  width: auto;
+}
+.sb-tight {
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}

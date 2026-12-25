@@ -1669,7 +1669,7 @@ Screenshots were opened and inspected in `/tmp/kimino-review26`, including
 `desktop-empty.png`. This is simulated feedback and mocked browser traffic.
 
 Separate read-only external evidence: the official documentation's public
-WebFinger example returned200, CORS*, matching subject and one ActivityPub self
+WebFinger example returned200, CORS\*, matching subject and one ActivityPub self
 link without credentials. No actual Follow was sent to that account. The local
 ONI nondefault-port acct lookup returns400 due to its colon-splitting parser; no
 server changes were made for discovery. Live Follow/reception coverage continues
@@ -1895,8 +1895,7 @@ report177/177 or reset the fixture to hide the issue. No active suite remains.
 
 Read-only diagnosis confirmed the exact boundary: main outbox declares1982
 activities;100pages already contain1982distinct activities, but advertise next.
-Page101 is empty and terminal. All104HTTPreads (actor1,inbox2,outbox101) returned
-200. The client default maxPages100 refuses before requesting that terminal page,
+Page101 is empty and terminal. All104HTTPreads (actor1,inbox2,outbox101) returned 200. The client default maxPages100 refuses before requesting that terminal page,
 so the connection is classified as unexpected response. This is not proof of
 malformed server data or more than2000activities. No data reset, writes, limit
 increase or silent truncation was used. Next iteration must address bounded
@@ -2443,18 +2442,18 @@ the welcome screen, preview timeline at 320/390/1100/1280/1440px, dark conversat
 panel and the phone's final post after scrolling to the bottom. This iteration
 does not claim new server compatibility or real-user research.
 
-| Category | Evidence | Result |
-| --- | --- | --- |
-| Typography | Preview banner and note action labels | Desktop truncation fixed |
-| Surfaces | Timeline, conversation, fixed phone navigation | Action separation improved; final row reachable |
-| Icons | Action controls in light/dark captures | Existing icons and selected states retained |
-| Animations | No motion changes | Slow-motion audit not performed |
-| Performance | Two layout rules, existing CSS system | No dependencies or runtime work added; frame profiling not performed |
+| Category    | Evidence                                       | Result                                                               |
+| ----------- | ---------------------------------------------- | -------------------------------------------------------------------- |
+| Typography  | Preview banner and note action labels          | Desktop truncation fixed                                             |
+| Surfaces    | Timeline, conversation, fixed phone navigation | Action separation improved; final row reachable                      |
+| Icons       | Action controls in light/dark captures         | Existing icons and selected states retained                          |
+| Animations  | No motion changes                              | Slow-motion audit not performed                                      |
+| Performance | Two layout rules, existing CSS system          | No dependencies or runtime work added; frame profiling not performed |
 
-| Severity | Location | Before | After | Why |
-| --- | --- | --- | --- | --- |
-| P2 | `src/app.css`, narrow `.note-actions` | Labels read as one packed strip | Available space separates adjacent controls | Faster action recognition without shrinking targets |
-| P2 | `src/app.css`, `.demo-pill` | Desktop explanation ellipsized | Complete text wraps at every width | Readers can see the preview's posting restriction |
+| Severity | Location                              | Before                          | After                                       | Why                                                 |
+| -------- | ------------------------------------- | ------------------------------- | ------------------------------------------- | --------------------------------------------------- |
+| P2       | `src/app.css`, narrow `.note-actions` | Labels read as one packed strip | Available space separates adjacent controls | Faster action recognition without shrinking targets |
+| P2       | `src/app.css`, `.demo-pill`           | Desktop explanation ellipsized  | Complete text wraps at every width          | Readers can see the preview's posting restriction   |
 
 Considered and rejected: replacing the existing palette would add inconsistency
 without addressing a demonstrated problem; hiding more action labels would make
@@ -2506,18 +2505,18 @@ with synthetic C2S data and an explicit coverage plan in
 
 ### Findings and decisions
 
-| Severity | Location | Before | After | User impact |
-| --- | --- | --- | --- | --- |
-| P2 | `ImagePicker.tsx` | Unavailable toolbar/count/setup copy repeated in every composer | Compact expandable help; supported controls and retained drafts remain | Less distraction while writing |
-| P2 | `PeopleDialog.tsx` | Empty list showed filters, counts and search | Empty explanation and primary Find action | Clear first action |
-| P2 | `ConnectionPanel.tsx`, `copy.ts` | No adjacent credential acquisition explanation | Collapsible server-settings/admin guidance | Explains Actor URL, token vs password, account limitations |
-| P2 | `Composer.tsx`, `FeedList.tsx` | Phone editor identified author only as “나” | Expanded phone editor names publishing account | Authorship visible before sending |
-| P2 | `PeopleDialog.tsx` | Relationship read errors masked lookup errors | Separate form and relationship feedback | Correct the relevant input without losing read failure |
-| P2 | `Composer.tsx` | Escape/submit shortcuts fired during IME composition | Ignore composing keyboard events | Protect unfinished composition and drafts |
-| P2 | `ImagePicker.tsx` | Removing focused image dropped focus to document | Next/previous description, then Add or editor fallback | Continue keyboard editing predictably |
-| P2 | `app.css` | Phone search/warning inputs at 14/15px | Existing 16px input token applied | Readable input, avoids undersized iOS field treatment |
-| P2 | `app.css` | Floating top button over focused short-screen composer | Hide while composing, restore afterward | Audience controls stay clear |
-| P2 | `app.tsx`, `ConnectionPanel.tsx` | Failed connection recreated empty form | Retain inputs only in memory through the attempt | Correct credentials and retry without retyping everything |
+| Severity | Location                         | Before                                                          | After                                                                  | User impact                                                |
+| -------- | -------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| P2       | `ImagePicker.tsx`                | Unavailable toolbar/count/setup copy repeated in every composer | Compact expandable help; supported controls and retained drafts remain | Less distraction while writing                             |
+| P2       | `PeopleDialog.tsx`               | Empty list showed filters, counts and search                    | Empty explanation and primary Find action                              | Clear first action                                         |
+| P2       | `ConnectionPanel.tsx`, `copy.ts` | No adjacent credential acquisition explanation                  | Collapsible server-settings/admin guidance                             | Explains Actor URL, token vs password, account limitations |
+| P2       | `Composer.tsx`, `FeedList.tsx`   | Phone editor identified author only as “나”                     | Expanded phone editor names publishing account                         | Authorship visible before sending                          |
+| P2       | `PeopleDialog.tsx`               | Relationship read errors masked lookup errors                   | Separate form and relationship feedback                                | Correct the relevant input without losing read failure     |
+| P2       | `Composer.tsx`                   | Escape/submit shortcuts fired during IME composition            | Ignore composing keyboard events                                       | Protect unfinished composition and drafts                  |
+| P2       | `ImagePicker.tsx`                | Removing focused image dropped focus to document                | Next/previous description, then Add or editor fallback                 | Continue keyboard editing predictably                      |
+| P2       | `app.css`                        | Phone search/warning inputs at 14/15px                          | Existing 16px input token applied                                      | Readable input, avoids undersized iOS field treatment      |
+| P2       | `app.css`                        | Floating top button over focused short-screen composer          | Hide while composing, restore afterward                                | Audience controls stay clear                               |
+| P2       | `app.tsx`, `ConnectionPanel.tsx` | Failed connection recreated empty form                          | Retain inputs only in memory through the attempt                       | Correct credentials and retry without retyping everything  |
 
 Rejected alternatives: no new styling library/palette; the current shared tokens
 already support coherent light/dark surfaces. Do not remove recipient or upload
@@ -2528,13 +2527,13 @@ the account sheet retains full identity. No redesign solely to obtain approval.
 
 ### Coverage and limits
 
-| Category | Evidence | Assessment |
-| --- | --- | --- |
-| Typography | Actual 320/390/768/1440 captures, input computed styles | Labels and fields legible; narrowed fields use token scale |
-| Surfaces | Full flow and short-viewport screenshots, layout tests | Main hierarchy and overlap findings addressed |
-| Icons | Shared icon set, enabled/disabled and selected states | No icon replacement or new inconsistency |
-| Motion | Reduced-motion skeleton and saved toast, existing CSS rules | Both rendered with animation none and static meaning retained; no new motion |
-| Performance | CSS-only layout and small event handlers | No new dependency, repeated network work or render-loop work; frame profiling not performed |
+| Category    | Evidence                                                    | Assessment                                                                                  |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Typography  | Actual 320/390/768/1440 captures, input computed styles     | Labels and fields legible; narrowed fields use token scale                                  |
+| Surfaces    | Full flow and short-viewport screenshots, layout tests      | Main hierarchy and overlap findings addressed                                               |
+| Icons       | Shared icon set, enabled/disabled and selected states       | No icon replacement or new inconsistency                                                    |
+| Motion      | Reduced-motion skeleton and saved toast, existing CSS rules | Both rendered with animation none and static meaning retained; no new motion                |
+| Performance | CSS-only layout and small event handlers                    | No new dependency, repeated network work or render-loop work; frame profiling not performed |
 
 Independent code review found no concrete new issue in the initial component
 changes, including capability loss, retained image drafts and delayed focus.
@@ -2596,3 +2595,59 @@ UI suite (196 tests, including the component workbench) and six write-flow tests
 The separate static gallery build loaded four card specimens without page errors
 or mobile horizontal overflow; the ordinary app output excludes its HTML entry.
 `git diff --check` passed. No commit, push or deployment was performed.
+
+## Visual refresh from screenshot review — 2026-10-07
+
+Screenshots of the preview (1440/390, light/dark: landing, timeline, reply, thread,
+author sheet, people dialog, shortcuts) showed: Avenir Next mixed with a Korean
+fallback mid-line; a beige palette that read dated; `.quiet-button` (status refresh,
+the author sheet's 사람 관리) had no style at all and rendered as loose text; the
+composer textarea had no frame, so its placeholder touched the focus ring; inactive
+navigation was all accent green; and the right column floated without structure.
+
+Changes: one Korean-friendly system font stack, neutral light/dark palettes (contrast
+tests still pass), radii 8/12/16, a translucent sticky page header with
+`scroll-padding-top`, card hover, quieter pill action buttons at the sm step, a shared
+`.quiet-button`, framed fields with the shared 2px ring plus a halo (also visible in
+forced colors), and card framing for the context column. The phone gap between a short
+name and its handle remains: the 44px-wide author target is an explicit test requirement.
+
+An independent agent reviewed the diff and screenshots (simulated review, not user
+research). Fixed: invalid fields losing focus, no forced-colors focus, a faint halo,
+low-contrast field frames, no `color-mix` fallback for the header, a hard-coded header
+height, a share hover that looked pressed, and a near-invisible light hover. Left open
+(P3): `word-break: keep-all` on `:root` could widen flex rows for very long Korean runs
+without spaces in content outside `overflow-wrap: anywhere`; the image picker's
+`.quiet-button` variant is still bordered and in the accent colour.
+
+Verification: `npm run check` (836 unit tests) and the isolated UI suite (196 tests,
+run against a dev server on port 5391 because 5173 was taken by another project; for
+that run only, a temporary copy of design-system.spec.ts used the 5391 origin).
+
+## Storybook and interaction-state system — 2026-10-07
+
+The user reported that button hovers, and the interface in general, still looked off.
+Storybook 10 (`storybook-solidjs-vite`, Solid 2 renderer) was added, with a theme
+toolbar and a local pseudo-state decorator (the pseudo-states addon rendered blank
+under Solid). About 155 stories now cover primitives, note card and actions,
+composer, shell, dialogs and full-app screens.
+
+Root causes of the hover complaint, found in state-matrix stories: ghost and icon
+buttons hovered to the same colour as the hovered card behind them; reactions hovered
+in per-action hues; some controls scaled on press; radii and disabled opacities varied
+by control. The fix is one token-based state system (ink layers for hover and press,
+one focus ring, one disabled and busy treatment, no press scaling), applied to every
+primitive and area.
+
+A coordinated agent team worked in sequence: one foundations owner, then four area
+owners (note, composer, shell, dialogs) with disjoint files. Three independent critics
+(visual consistency, interaction states, simulated first-time Mastodon user; not real
+research) then reported 58 findings, and each owner fixed or rejected them with
+reasons. Two purely visual test assertions were updated: switch size, and counted
+actions folding their word together.
+
+Known limits: on a phone, a name under 20px wide still leaves a small gap, because of
+the 44px author target requirement. Thread reply composers may sit 3px off. Column
+widths are pinned by geometry tests. Verified with `npm run check` (836 unit tests),
+the isolated UI suite (196/196, with design-system.spec run against port 5391), and a
+Storybook static build.

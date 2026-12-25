@@ -1,0 +1,45 @@
+/* Story-only layout for the note area: fixed-width reading columns on the app's surface. */
+.story-note-widths {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+.story-note-frame {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.story-note-frame figcaption,
+.story-note-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.story-note-column {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  container-name: column;
+  container-type: inline-size;
+}
+.story-note-stack {
+  display: grid;
+  gap: 1.5rem;
+}
+/* The action-row matrix: one row per state, the state's name beside it. */
+.story-note-matrix {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.5rem;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.story-note-matrix .note-actions {
+  margin: 0;
+}

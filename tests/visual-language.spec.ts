@@ -28,8 +28,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     expect(
-      await liked.evaluate((element) => parseFloat(getComputedStyle(element).outlineOffset)),
-    ).toBeLessThan(0);
+      await liked.evaluate((element) => getComputedStyle(element).boxShadow),
+      'keyboard focus draws a ring',
+    ).not.toBe('none');
     const cue = card.locator('.reply-context--button');
     expect(await cue.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe(
       'none',
@@ -52,16 +53,13 @@ test('fields keep body weight and rounded focus while unavailable primary action
   expect(
     await editor.evaluate((element) => parseFloat(getComputedStyle(element).borderRadius)),
   ).toBeGreaterThan(0);
-  const submit = page.locator('.main-composer .primary-button');
+  const submit = page.locator('.main-composer button[type="submit"]');
   await expect(submit).toBeDisabled();
-  const disabledColor = await submit.evaluate(
-    (element) => getComputedStyle(element).backgroundColor,
-  );
+  const opacity = () => submit.evaluate((element) => parseFloat(getComputedStyle(element).opacity));
+  expect(await opacity()).toBeLessThan(1);
   await editor.fill('작성 중');
   await expect(submit).toBeEnabled();
-  await expect
-    .poll(() => submit.evaluate((element) => getComputedStyle(element).backgroundColor))
-    .not.toBe(disabledColor);
+  await expect.poll(opacity).toBe(1);
   await page.getByRole('button', { name: '사람 관리', exact: true }).click();
   const input = page.getByLabel('팔로우할 계정 주소');
   expect(await input.evaluate((element) => getComputedStyle(element).fontWeight)).toBe('400');

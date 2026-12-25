@@ -46,10 +46,11 @@ function runtimeImports(code: string): string[] {
 const layerPattern = (layers: string[]) => new RegExp(`(?:^|/)(?:${layers.join('|')})(?:/|$|\\.)`);
 /**
  * The module path of `dependency` relative to `src/`, or nothing for a package import.
- * Root-absolute `/src/...` specifiers resolve like relative ones.
+ * Root-absolute `/src/...` and aliased `~/...` specifiers resolve like relative ones.
  */
 function target(file: string, dependency: string): string | undefined {
   if (dependency.startsWith('/src/')) return dependency.slice('/src/'.length);
+  if (dependency.startsWith('~/')) return dependency.slice('~/'.length);
   if (!dependency.startsWith('.')) return undefined;
   return resolve(file, '..', dependency).replace(resolve('src') + '/', '');
 }
@@ -102,7 +103,6 @@ it('domain and application do not import framework, browser adapters, or transpo
 const views = () => [
   'src/app.tsx',
   ...sources('src/components'),
-  ...sources('src/design-system'),
   ...(existsSync('src/routes') && readdirSync('src/routes').length ? sources('src/routes') : []),
 ];
 

@@ -2,17 +2,32 @@ import { createEffect, Show } from 'solid-js';
 import type { Actor, ReactionKind, TimelineNote } from '../domain/social';
 import { actorLabelOf, actorName } from '../presentation/actor-name';
 import { safeHttpUrl } from '../presentation/links';
-import { authorHue, isEdited, replyCueText } from '../presentation/note-display';
-import { shareScope } from '../presentation/note-body';
+import { isEdited, replyCueText } from '../presentation/note-display';
+import {
+  shareScope,
+  visibilityInfo,
+  visibilityText,
+  visibilityWord,
+} from '../presentation/note-body';
 import { absoluteTime, relativeTime } from '../presentation/time';
 import { copy } from '../presentation/copy';
 import { readingCopy } from '../presentation/copy-reading';
 import { avatarInitial } from '../presentation/view-flags';
+import { cn } from '~/lib/utils';
+import { Avatar, AvatarFallback } from '~/components/ui/avatar';
+import { Badge } from '~/components/ui/badge';
 import Icon from './Icons';
 import { useClock } from '../presentation/solid/clock';
 import NoteActions from './NoteActions';
 import NoteBody from './NoteBody';
-import './NoteCard.css';
+
+/** The quiet lines around a note: who shared it, what it answers, when it was edited. */
+const context = 'note-context flex w-fit max-w-full gap-1.5 text-xs text-muted-foreground';
+const cue =
+  'reply-context rounded-sm py-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 touch:min-h-11 touch:items-center';
+/** On a phone the name is text-high but 44px to the thumb: padding outside the text's box. */
+const authorClass =
+  'author min-h-0 min-w-0 shrink truncate rounded-sm text-left font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 touch:-mx-3 touch:-my-3 touch:min-w-11 touch:px-3 touch:py-3';
 
 export default function NoteCard(props: {
   note: TimelineNote;
@@ -78,7 +93,8 @@ export default function NoteCard(props: {
   const own = () => !!props.actor && props.note.author === props.actor;
   const permalink = () => safeHttpUrl(props.note.url || props.note.id);
   const parentLink = () => safeHttpUrl(props.note.inReplyTo);
-  const hue = () => authorHue(props.note.author);
+  const sharedBy = () =>
+    copy.sharedBy(props.note.announcedBy.map((id) => actorLabelOf(id, props.self)).join(', '));
   /** "author: first words · 원글 보기" once the parent is loaded; the bare marker otherwise. */
   const parentCue = () =>
     props.parent ? replyCueText(props.note, props.parent, props.self) : copy.openParent;
@@ -89,29 +105,31 @@ export default function NoteCard(props: {
   );
   return (
     <article
-      class={props.focused ? 'note-card note-card--focused' : 'note-card'}
+      class={cn(
+        'note-card @container/card flex gap-3 border-b px-(--page) pt-4 pb-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset compact:pt-1.5 compact:pb-0.5',
+        props.focused && 'note-card--focused',
+      )}
       aria-label={copy.noteBy(author())}
       data-note={props.note.id}
       tabindex={props.tabindex}
     >
-      <div class="avatar" data-hue={hue()} aria-hidden="true">
-        {avatarInitial(author())}
-      </div>
-      <div class="note-body">
+      <Avatar aria-hidden="true">
+        <AvatarFallback>{avatarInitial(author())}</AvatarFallback>
+      </Avatar>
+      <div class="note-body min-w-0 flex-1">
         <Show when={props.note.announcedBy.length}>
-          <p class="note-context shared-by">
-            <Icon name="repeat" class="icon--sm" />
-            {copy.sharedBy(
-              props.note.announcedBy.map((id) => actorLabelOf(id, props.self)).join(', '),
-            )}
+          {/* One line: a long list of sharers ends in "…", and the title keeps every name. */}
+          <p class={cn(context, 'shared-by')} title={sharedBy()}>
+            <Icon name="repeat" class="mt-0.5 size-3" />
+            <span class="truncate">{sharedBy()}</span>
           </p>
         </Show>
-        <header class="note-header">
+        <header class="note-header flex min-w-0 items-baseline gap-2">
           <Show
             when={props.onAuthor}
             fallback={
               <a
-                class="author"
+                class={authorClass}
                 href={safeHttpUrl(props.note.author)}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -122,7 +140,7 @@ export default function NoteCard(props: {
           >
             <button
               type="button"
-              class="author"
+              class={authorClass}
               aria-label={copy.actor.open(author())}
               title={copy.actor.open(author())}
               onClick={() => props.onAuthor?.(props.note.author)}
@@ -133,19 +151,31 @@ export default function NoteCard(props: {
           {/* The address, after the name: two people with the same name on different servers
               stay apart, and a name that is only a username still shows its server. */}
           <Show when={!props.soloAuthor && name().secondary}>
-            {(handle) => <span class="author-handle">{handle()}</span>}
+            {(handle) => (
+              <span
+                class="author-handle min-w-0 shrink-2 truncate text-xs text-muted-foreground"
+                title={handle()}
+              >
+                {handle()}
+              </span>
+            )}
           </Show>
           {/* On a one-person server every handle shares the host; the word says whose note
               this is without asking the reader to compare IRIs or read a colour - unless
               every loaded note is mine, when it would say nothing at all. */}
           <Show when={own() && !props.soloAuthor}>
-            <span class="own-badge" title={copy.own.badgeLabel}>
+            <Badge variant="secondary" class="own-badge self-center" title={copy.own.badgeLabel}>
               {copy.own.badge}
-            </span>
+            </Badge>
           </Show>
-          <Show when={permalink()} fallback={<span class="timestamp">{time()}</span>}>
+          <Show
+            when={permalink()}
+            fallback={
+              <span class="timestamp shrink-0 text-xs text-muted-foreground">{time()}</span>
+            }
+          >
             <a
-              class="timestamp"
+              class="timestamp shrink-0 rounded-sm text-xs text-muted-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
               href={permalink()}
               target="_blank"
               rel="noopener noreferrer"
@@ -153,6 +183,21 @@ export default function NoteCard(props: {
             >
               {time()}
             </a>
+          </Show>
+          {/* Who can read it, once, in the meta line after the time. The word is drawn for
+              everyone; the reader hears the whole sentence instead. */}
+          <Show when={props.note.visibility !== 'public'}>
+            <Badge
+              variant="secondary"
+              class="visibility-badge self-center px-1.5 font-normal"
+              title={visibilityText(props.note.visibility)}
+            >
+              <Icon name={visibilityInfo(props.note.visibility).icon} />
+              <span class="visibility-word" aria-hidden="true">
+                {visibilityWord(props.note.visibility)}
+              </span>
+              <span class="sr-only">{visibilityText(props.note.visibility)}</span>
+            </Badge>
           </Show>
         </header>
         <Show when={props.note.inReplyTo && !props.parentAdjacent}>
@@ -162,8 +207,8 @@ export default function NoteCard(props: {
               <Show
                 when={parentLink() && !props.parentGone && !props.parentHidden}
                 fallback={
-                  <span class="note-context reply-context">
-                    <Icon name="corner-down-right" class="icon--sm" />
+                  <span class={cn(context, cue)}>
+                    <Icon name="corner-down-right" class="mt-0.5 size-3" />
                     {props.parentHidden
                       ? readingCopy.hiddenParent
                       : props.parentGone
@@ -173,29 +218,30 @@ export default function NoteCard(props: {
                 }
               >
                 <a
-                  class="note-context reply-context"
+                  class={cn(context, cue, 'underline underline-offset-4')}
                   href={parentLink()}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Icon name="corner-down-right" class="icon--sm" />
+                  <Icon name="corner-down-right" class="mt-0.5 size-3" />
                   {copy.openParent}
-                  <Icon name="external" class="icon--sm icon--trail" />
+                  <Icon name="external" class="mt-0.5 size-3" />
                 </a>
               </Show>
             }
           >
             <button
               type="button"
-              class="note-context reply-context reply-context--button"
+              class={cn(context, cue, 'reply-context--button hover:underline')}
               onClick={() => props.onOpenParent?.(props.note)}
             >
-              <Icon name="corner-down-right" class="icon--sm" />
+              <Icon name="corner-down-right" class="mt-0.5 size-3" />
               {parentCue()}
             </button>
           </Show>
         </Show>
         <NoteBody
+          focused={props.focused}
           note={props.note}
           revealed={props.revealed}
           onToggleReveal={props.onToggleReveal}
@@ -203,8 +249,8 @@ export default function NoteCard(props: {
         {/* An edit is dated: "수정됨" alone would not say whether it happened just now or
             long after the note was read. */}
         <Show when={isEdited(props.note)}>
-          <span class="note-context note-edited">
-            <Icon name="pencil" class="icon--sm" />
+          <span class={cn(context, 'note-edited mt-1')}>
+            <Icon name="pencil" class="mt-0.5 size-3" />
             {copy.editedAt(relativeTime(props.note.updated, now()))}
             <time
               class="sr-only"
@@ -217,7 +263,7 @@ export default function NoteCard(props: {
         </Show>
         {/* What sharing this note would do, said before the control that does it. */}
         <Show when={shareScope(props.note.visibility)}>
-          {(scope) => <p class="share-scope">{scope()}</p>}
+          {(scope) => <p class="share-scope mt-2 text-xs text-muted-foreground">{scope()}</p>}
         </Show>
         <NoteActions
           note={props.note}
@@ -240,7 +286,11 @@ export default function NoteCard(props: {
           deleteRef={props.deleteRef}
         />
         <Show when={props.feedback}>
-          <p role="alert" class="note-feedback" ref={(el) => (feedbackEl = el)}>
+          <p
+            role="alert"
+            class="note-feedback mt-1 rounded-lg bg-destructive/10 px-3 py-2 text-destructive"
+            ref={(el) => (feedbackEl = el)}
+          >
             {props.feedback}
           </p>
         </Show>

@@ -19,6 +19,15 @@ import { shortcutFor, type ShortcutAction } from '../presentation/keyboard';
 import { useClock } from '../presentation/solid/clock';
 import Composer from './Composer';
 import FeedSkeleton from './FeedSkeleton';
+import { Button } from '~/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '~/components/ui/empty';
+import Disclosure from './Disclosure';
 import Icon from './Icons';
 import NoteWithReply from './NoteWithReply';
 import SessionHint from './SessionHint';
@@ -200,12 +209,14 @@ export default function FeedList(props: {
         <SessionHint shown={props.state.sessionHint} onDismiss={props.vm.dismissSessionHint} />
       </Show>
       <Show when={props.state.view === 'saved'}>
-        <p class="scope-note">{copy.savedScope}</p>
+        <p class="scope-note border-b bg-muted/50 px-(--page) py-3 text-sm text-muted-foreground">
+          {copy.savedScope}
+        </p>
         <UnavailableSaved ids={props.state.missingSaved} onRemove={props.vm.removeSaved} />
       </Show>
       <section
         id="timeline"
-        class="timeline"
+        class="timeline outline-none"
         aria-label={copy.listLabel}
         aria-busy={props.state.loading ? 'true' : 'false'}
         tabindex={-1}
@@ -219,39 +230,45 @@ export default function FeedList(props: {
           <For
             each={props.state.visibleNotes}
             fallback={
-              <div class="empty-state">
-                <Icon name="sparkle" class="empty-state-icon" />
-                <h2>{empty().heading}</h2>
-                <p>{empty().body}</p>
-                <Show when={props.state.firstFollow}>
-                  <button
-                    class="secondary-button"
-                    aria-haspopup="dialog"
-                    onClick={props.vm.openPeople}
-                  >
-                    {discoveryCopy.firstAction}
-                  </button>
-                </Show>
-                <Show when={props.state.emptyBecauseHidden}>
-                  <button
-                    class="secondary-button"
-                    aria-haspopup="dialog"
-                    onClick={props.vm.openModeration}
-                  >
-                    {readingCopy.manageEmpty}
-                  </button>
-                </Show>
-                <Show when={props.state.query}>
-                  <button class="secondary-button" onClick={() => props.vm.setQuery('')}>
-                    {copy.clearSearch}
-                  </button>
-                </Show>
-                <Show when={!props.state.query && props.state.authorFilter}>
-                  <button class="secondary-button" onClick={props.vm.clearAuthorFilter}>
-                    {copy.actor.clearFilter}
-                  </button>
-                </Show>
-              </div>
+              <Empty class="empty-state py-12">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Icon name="sparkle" />
+                  </EmptyMedia>
+                  <h2 class="text-sm font-medium">{empty().heading}</h2>
+                  <EmptyDescription>{empty().body}</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Show when={props.state.firstFollow}>
+                    <Button
+                      variant="outline"
+                      aria-haspopup="dialog"
+                      onClick={() => props.vm.openPeople()}
+                    >
+                      {discoveryCopy.firstAction}
+                    </Button>
+                  </Show>
+                  <Show when={props.state.emptyBecauseHidden}>
+                    <Button
+                      variant="outline"
+                      aria-haspopup="dialog"
+                      onClick={() => props.vm.openModeration()}
+                    >
+                      {readingCopy.manageEmpty}
+                    </Button>
+                  </Show>
+                  <Show when={props.state.query}>
+                    <Button variant="outline" onClick={() => props.vm.setQuery('')}>
+                      {copy.clearSearch}
+                    </Button>
+                  </Show>
+                  <Show when={!props.state.query && props.state.authorFilter}>
+                    <Button variant="outline" onClick={() => props.vm.clearAuthorFilter()}>
+                      {copy.actor.clearFilter}
+                    </Button>
+                  </Show>
+                </EmptyContent>
+              </Empty>
             }
           >
             {(note, index) => (
@@ -271,24 +288,33 @@ export default function FeedList(props: {
           were read and not shown, and when the timeline was last read - one quiet line. The
           reasons, and how far the read got through the server, wait behind 자세히. */}
       <Show when={!props.state.loading && props.state.actor}>
-        <footer class="feed-foot">
+        <footer class="feed-foot grid gap-3 px-(--page) pt-4 pb-8 text-sm text-muted-foreground">
           <Show when={props.state.remaining > 0}>
-            <button type="button" class="secondary-button feed-more" onClick={showMore}>
+            <Button variant="outline" class="w-full" onClick={showMore}>
               {feedFoot.more}
-              <span class="feed-more-count">{feedFoot.remaining(props.state.remaining)}</span>
-            </button>
+              <span class="font-normal text-muted-foreground">
+                {feedFoot.remaining(props.state.remaining)}
+              </span>
+            </Button>
           </Show>
           {/* The count and its 자세히 share one line: the disclosure follows the sentence it
               opens instead of standing alone under it. */}
-          <div class="feed-status-row">
-            <p class="feed-status" tabindex={-1} ref={(el) => (statusEl = el)}>
+          <div>
+            <p
+              class="feed-status mr-2 inline wrap-anywhere outline-none"
+              tabindex={-1}
+              ref={(el) => (statusEl = el)}
+            >
               {status()}
             </p>
             {/* Only when something was withheld or never arrived: a read that showed everything
               has nothing to disclose. */}
             <Show when={dropped() || refused() || unreached()}>
-              <details class="feed-details">
-                <summary>{feedFoot.details}</summary>
+              <Disclosure
+                class="feed-details inline"
+                summaryClass="inline-flex align-middle"
+                summary={feedFoot.details}
+              >
                 <Show when={dropped()}>
                   {(text) => <p class="feed-status-dropped">{text()}</p>}
                 </Show>
@@ -302,21 +328,26 @@ export default function FeedList(props: {
                   followed to their end, so anything still missing has no page to ask for. */}
                 <Show when={reachLine(reach())}>
                   {(text) => (
-                    <p class={unreached() ? 'feed-reach feed-reach--short' : 'feed-reach'}>
+                    <p class={unreached() ? 'feed-reach text-foreground' : 'feed-reach'}>
                       {text()}
                     </p>
                   )}
                 </Show>
-              </details>
+              </Disclosure>
             </Show>
           </div>
         </footer>
       </Show>
       <Show when={scrolledFar()}>
-        <button type="button" class="to-top" onClick={toTop} title={feedFoot.toTopLabel}>
+        <Button
+          variant="outline"
+          class="to-top fixed right-6 bottom-6 z-20 rounded-full bg-background shadow-md dark:bg-background phone:inset-x-0 phone:bottom-[calc(56px+0.75rem+env(safe-area-inset-bottom))] phone:mx-auto phone:w-fit phone:in-[.app-shell:has(.composer:focus-within)]:invisible phone:in-[.app-shell:has(.toast)]:bottom-[calc(112px+0.75rem+env(safe-area-inset-bottom))]"
+          onClick={toTop}
+          title={feedFoot.toTopLabel}
+        >
           <Icon name="arrow-up" />
           {feedFoot.toTop}
-        </button>
+        </Button>
       </Show>
     </>
   );

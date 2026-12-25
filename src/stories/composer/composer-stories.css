@@ -1,0 +1,41 @@
+/* Story-only frames for the composer; never part of the app stylesheet. */
+
+/* The timeline column the main composer lives in: a query container on the surface, with
+   the column's own side rules, so the visibility picker folds exactly as it does there. */
+.sb-column {
+  container-type: inline-size;
+  container-name: column;
+  --page: 1.5rem;
+  max-width: 600px;
+  margin-inline: auto;
+  background: var(--background);
+  border-inline: 1px solid var(--border);
+  color: var(--foreground);
+}
+.sb-column + .sb-column {
+  margin-top: 1.5rem;
+}
+/* A stand-in for the card the inline reply or edit opens under. */
+.sb-card-stub {
+  padding: 1rem var(--page);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.sb-card-stub strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.sb-caption {
+  margin: 0;
+  padding: 0.5rem var(--page);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

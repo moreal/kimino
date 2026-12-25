@@ -1,9 +1,107 @@
-@import './styles/index.css';
-@import './components/NoteActions.css';
-@import './styles/shell.css';
-@import './components/Composer.css';
-@import './components/NoteCard.css';
-@import './styles/feedback.css';
-@import './styles/density.css';
-@import './styles/responsive.css';
-@import './components/PeopleDialog.css';
+@layer ui-sdk;
+@import 'tailwindcss';
+@import './solid-ui.css';
+
+/*
+ * SolidUI (solid-ui.css, components/ui) is the look; this file only adds what an app needs on
+ * top of it: the layout's own breakpoints, touch targets, and styles for HTML it did not write.
+ * The widths are the ones named in presentation/design-tokens.ts.
+ */
+@custom-variant phone (@media (max-width: 650px));
+@custom-variant wide (@media (min-width: 1100px));
+@custom-variant gutter (@media (min-width: 1280px));
+@custom-variant touch {
+  @media (max-width: 650px), (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant compact {
+  @media (min-width: 1100px) {
+    [data-density='compact'] & {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 64px;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* A thumb needs 44px: SolidUI's controls keep their look and grow only their box. */
+  @media (max-width: 650px), (pointer: coarse) {
+    button:not([role='switch'], [role='checkbox'], [role='radio']),
+    input:not([type='checkbox'], [type='radio']),
+    summary {
+      min-height: 44px;
+    }
+    button:not([role='switch'], [role='checkbox'], [role='radio']) {
+      min-width: 44px;
+    }
+  }
+
+  /* Sanitized HTML from other servers: it carries no classes of its own. */
+  .note-content {
+    overflow-wrap: anywhere;
+
+    :is(p, ul, ol, pre, blockquote):not(:last-child) {
+      margin-bottom: 0.75rem;
+    }
+    :is(h1, h2, h3, h4, h5, h6) {
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    ul {
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+    ol {
+      padding-left: 1.25rem;
+      list-style: decimal;
+    }
+    blockquote {
+      padding-left: 0.75rem;
+      border-left: 2px solid var(--border);
+      color: var(--muted-foreground);
+    }
+    pre {
+      padding: 0.75rem;
+      border-radius: var(--radius-md);
+      background: var(--muted);
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+    }
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
+}

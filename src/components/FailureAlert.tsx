@@ -1,6 +1,9 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { failureDetailSummary } from '../presentation/copy-failures';
+import { cn } from '~/lib/utils';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import Disclosure from './Disclosure';
 
 /**
  * A failure said in the page: a heading, one or more plain sentences, and - when the
@@ -21,21 +24,25 @@ export default function FailureAlert(props: {
   action?: () => JSX.Element;
 }) {
   return (
-    <div
-      role="alert"
-      class={props.class ? `page-error ${props.class}` : 'page-error'}
+    <Alert
+      variant="destructive"
+      class={cn(
+        'page-error border-destructive/30 outline-none focus-visible:ring-3 focus-visible:ring-destructive/20 has-data-[slot=alert-action]:pr-12',
+        props.class,
+      )}
       tabindex={props.ref ? -1 : undefined}
-      ref={(el) => props.ref?.(el)}
+      ref={(el: HTMLElement) => props.ref?.(el)}
     >
-      <strong>{props.heading}</strong>
-      <For each={props.lines}>{(line) => <p>{line}</p>}</For>
-      <Show when={props.detail}>
-        <details class="error-detail">
-          <summary>{failureDetailSummary}</summary>
-          <pre>{props.detail}</pre>
-        </details>
-      </Show>
-      {props.action?.()}
-    </div>
+      <AlertTitle>{props.heading}</AlertTitle>
+      <AlertDescription class="wrap-anywhere">
+        <For each={props.lines}>{(line) => <p class="mb-0!">{line}</p>}</For>
+        <Show when={props.detail}>
+          <Disclosure summary={failureDetailSummary}>
+            <pre class="text-xs whitespace-pre-wrap">{props.detail}</pre>
+          </Disclosure>
+        </Show>
+      </AlertDescription>
+      <Show when={props.action}>{(action) => <AlertAction>{action()()}</AlertAction>}</Show>
+    </Alert>
   );
 }

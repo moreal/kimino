@@ -56,7 +56,6 @@ volume에 보관되며 `npm run c2s:down` 후 다시 실행해도 유지됩니�
 링크는 그대로 남습니다. 둘러보기의 숨김은 메모리에만 적용해 새로고침하거나
 종료하면 초기화됩니다.
 
-
 ## 구현 범위
 
 - 타임라인, 새로고침, 내가 쓴 글, 공개 글 작성, 원문에 연결된 답글.
@@ -95,10 +94,14 @@ inbox는 서버 전체의 모든 Activity 로그가 아닙니다. 이 MVP는 현
 
 ## 개발과 검증
 
-공통 UI와 선택·비활성·오류 상태는 `npm run dev:design-system`으로 여는
-컴포넌트 갤러리에서 비교할 수 있습니다. 앱과 같은 컴포넌트·스타일을 사용하며,
-밝은/어두운 테마 전환과 상태 조작을 지원합니다. 구조와 사용법은
-[디자인 시스템 문서](docs/design-system.md)를 참고하세요.
+UI는 자체 디자인 시스템 없이 shadcn의 Solid 포트인 [SolidUI](https://www.solid-ui.com)를
+기본으로 씁니다. `src/components/ui/`와 `src/solid-ui.css`는 `solidui-cli`가 만든
+파일이므로 그대로 두고, 화면별 모양은 `src/components/`에서 Tailwind 클래스로 정합니다.
+컴포넌트를 더하려면 `npx solidui-cli@latest add <이름>`을 실행하세요.
+
+컴포넌트별 상태 매트릭스(호버·눌림·포커스·비활성·진행 중), 화면 단위 시나리오와
+밝은/어두운 테마는 Storybook에서 확인합니다. `npm run storybook`은
+`http://127.0.0.1:6006`에서 열리고, `npm run build-storybook`은 정적 빌드를 만듭니다.
 
 ```sh
 npm run check                   # 포맷, 타입, 단위 테스트, 빌드, changelog

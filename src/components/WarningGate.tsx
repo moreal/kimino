@@ -1,5 +1,6 @@
 import { contentCopy } from '../presentation/copy';
 import { contentWarningLabel } from '../presentation/note-body';
+import { Button } from '~/components/ui/button';
 import Icon from './Icons';
 
 /**
@@ -14,19 +15,20 @@ export default function WarningGate(props: {
   onToggle: () => void;
 }) {
   return (
-    <div class="content-warning">
-      <p class="content-warning-label">
-        <Icon name="warning" class="icon--sm" />
+    <div class="content-warning my-1 flex items-center justify-between gap-3 rounded-lg border px-3 py-1 text-sm compact:my-0.5 compact:justify-start compact:gap-2 compact:border-0 compact:p-0">
+      <p class="content-warning-label flex min-w-0 items-start gap-2 font-medium wrap-anywhere">
+        <Icon name="warning" class="mt-0.5 text-amber-600 dark:text-amber-400" />
         {contentWarningLabel(props.summary)}
       </p>
-      <button
-        type="button"
-        class="content-warning-toggle"
+      <Button
+        variant="ghost"
+        size="sm"
+        class="content-warning-toggle -mr-1.5 transition-colors compact:mr-0 compact:h-5 compact:px-1.5"
         aria-expanded={props.expanded ? 'true' : 'false'}
         onClick={() => props.onToggle()}
       >
         {props.expanded ? contentCopy.hideContent : contentCopy.showContent}
-      </button>
+      </Button>
     </div>
   );
 }

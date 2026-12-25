@@ -9,10 +9,9 @@ To be released.
     labeled actions, touch targets, keyboard navigation, and focus handling.
     Contextual author and account sheets, inline writing feedback, and Korean
     interface copy keep account controls separate from reading and composing.
- -  Add a component workbench with shared buttons, fields, theme palettes and
-    real post/composer states. Keep selected reactions visually quiet, preserve
-    the like label, clarify disabled buttons, and align form controls
-    consistently.
+ -  Add a Storybook workbench for shared controls and real post and composer
+    states. Selected reactions stay visually quiet and keep their label,
+    disabled buttons are clearer, and form controls align consistently.
  -  Connect an ActivityPub C2S account to read its inbox and outbox, publish
     posts, and reply to conversations. A labeled read-only preview is available
     before connecting. Mastodon REST-only accounts are not supported.
@@ -65,7 +64,11 @@ To be released.
     focus after removing images, and keep floating controls clear while writing
     on phones. Failed connections retain the entered address, token and options
     in memory for correction; successful connection clears the form.
- -  Upgrade the app and component gallery to the stable Solid 2 runtime.
+ -  The interface is now built on SolidUI, the Solid port of shadcn/ui, instead
+    of Kimino's own design system: neutral light and dark themes, one look for
+    every button, field, switch and dialog, a sticky page header, and a tidier
+    composer, author sheet and phone tab bar.
+ -  Upgrade the app and Storybook to the stable Solid 2 runtime.
  -  With explicit ONI mode, attach up to four PNG, JPEG, or WebP images of
     up to 5 MiB each, with local previews and alternative text. Images are
     uploaded only when posting, and drafts stay in memory.

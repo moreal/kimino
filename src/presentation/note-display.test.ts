@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   actorProfile,
-  authorHue,
   excerpt,
   isEdited,
   reactedBy,
@@ -9,14 +8,6 @@ import {
   warnedRevealed,
   withCount,
 } from './note-display';
-
-it('derives a stable palette index in 0..5 from the author IRI', () => {
-  const hue = authorHue('https://social.example/users/alice');
-  expect(hue).toBe(authorHue('https://social.example/users/alice'));
-  expect(hue).toBeGreaterThanOrEqual(0);
-  expect(hue).toBeLessThan(6);
-  expect(authorHue('')).toBe(0);
-});
 
 it('appends a count only when it is positive', () => {
   expect(withCount('좋아요', 0)).toBe('좋아요');

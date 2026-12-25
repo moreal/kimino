@@ -1,1 +1,1 @@
- -  Upgrade the app and component gallery to the stable Solid 2 runtime.
+ -  Upgrade the app and Storybook to the stable Solid 2 runtime.

@@ -203,9 +203,7 @@ test.describe('preview mode after round 4', () => {
     const original = page.locator('.note-card').filter({ hasText: '커피 한 잔' });
     const thread = original.getByRole('button', { name: '대화 1', exact: true });
     await expect(thread.locator('.count')).toHaveText('1');
-    await expect(
-      page.locator('.main-nav .nav-item:not(.sidebar-disconnect) > svg.nav-icon'),
-    ).toHaveCount(4);
+    await expect(page.locator('.main-nav .nav-item:not(.sidebar-disconnect) > svg')).toHaveCount(4);
   });
 
   test('thread view enlarges the focused post and links replies in-app', async ({ page }) => {
@@ -329,6 +327,8 @@ test.describe('content warnings, attachments and visibility', () => {
     await expect(card.locator('.attachment')).toHaveCount(0);
     const toggle = card.getByRole('button', { name: '내용 보기', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // A thumb's target on a phone.
+    await page.setViewportSize({ width: 390, height: 844 });
     expect(
       await toggle.evaluate((element) => element.getBoundingClientRect().height),
     ).toBeGreaterThanOrEqual(44);
@@ -398,13 +398,16 @@ test.describe('content warnings, attachments and visibility', () => {
       const read = await word.evaluate((el) => {
         const style = getComputedStyle(el);
         const luminance = (color: string) => {
-          const [r, g, b] = color
-            .match(/[\d.]+/g)!
-            .slice(0, 3)
-            .map((channel) => {
+          // Drawn rather than parsed: the palette is written in oklch.
+          const canvas = document.createElement('canvas').getContext('2d')!;
+          canvas.fillStyle = color;
+          canvas.fillRect(0, 0, 1, 1);
+          const [r, g, b] = Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)).map(
+            (channel) => {
               const value = Number(channel) / 255;
               return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-            });
+            },
+          );
           return 0.2126 * r + 0.7152 * g + 0.0722 * b;
         };
         const badge = getComputedStyle(el.parentElement!).backgroundColor;

@@ -4,13 +4,6 @@ import { copy } from './copy';
 import { readableText } from './feed';
 import { safeHttpUrl } from './links';
 
-/** Purely presentational: a stable 0..5 palette index derived from the author IRI. */
-export function authorHue(author: string): number {
-  let hash = 0;
-  for (const char of author) hash = (hash * 31 + char.charCodeAt(0)) % 6;
-  return hash;
-}
-
 /** "좋아요 3" while there is something to count, otherwise just the label. */
 export function withCount(label: string, count: number): string {
   return count > 0 ? `${label} ${count}` : label;

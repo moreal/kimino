@@ -1,6 +1,7 @@
 import { Show } from 'solid-js';
 import type { CollectionReadProgress } from '../application/collection-read';
 import { relationshipCopy as copy } from '../presentation/copy-relationships';
+import { Button } from '~/components/ui/button';
 
 /** The application retains traversal and controls whether a write has started. */
 export default function RelationshipReadContinuation(props: {
@@ -15,16 +16,19 @@ export default function RelationshipReadContinuation(props: {
     const name = progress().collection;
     return name ? copy.readCollections[name] : copy.heading;
   };
-  const act = (element: HTMLButtonElement, action: () => unknown) => {
-    const container = element.closest<HTMLElement>('dialog, main');
+  const act = (element: HTMLElement, action: () => unknown) => {
+    const container = element.closest<HTMLElement>('[role="dialog"], main');
     action();
     container?.focus({ preventScroll: true });
   };
   return (
-    <section class="relationship-read-continuation" aria-label={copy.readMoreHeading}>
-      <h3>{copy.readMoreHeading}</h3>
+    <section
+      class="relationship-read-continuation grid w-full gap-2 text-sm"
+      aria-label={copy.readMoreHeading}
+    >
+      <h3 class="font-medium">{copy.readMoreHeading}</h3>
       <Show when={props.purpose !== 'refresh' && props.target}>
-        <p class="relationship-address">
+        <p class="relationship-address wrap-anywhere text-muted-foreground">
           <strong>{props.purpose === 'follow' ? copy.readFollowTarget : copy.readTarget}</strong>{' '}
           {props.target}
         </p>
@@ -37,21 +41,13 @@ export default function RelationshipReadContinuation(props: {
             ? copy.readFollowHelp
             : copy.readMoreHelp}
       </p>
-      <div class="relationship-read-actions">
-        <button
-          type="button"
-          class="primary-button"
-          onClick={(event) => act(event.currentTarget, props.onContinue)}
-        >
+      <div class="flex flex-wrap gap-2">
+        <Button onClick={(event) => act(event.currentTarget, props.onContinue)}>
           {copy.continueReading}
-        </button>
-        <button
-          type="button"
-          class="secondary-button"
-          onClick={(event) => act(event.currentTarget, props.onCancel)}
-        >
+        </Button>
+        <Button variant="outline" onClick={(event) => act(event.currentTarget, props.onCancel)}>
           {copy.cancelReading}
-        </button>
+        </Button>
       </div>
     </section>
   );

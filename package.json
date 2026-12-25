@@ -5,9 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "dev:design-system": "vite --host 127.0.0.1 --open /design-system.html",
-    "build:design-system": "vite build --mode design-system",
-    "test:design-system": "playwright test tests/design-system.spec.ts tests/visual-language.spec.ts",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
@@ -21,33 +18,52 @@
     "c2s:seed": "python3 scripts/c2s-seed.py",
     "c2s:smoke": "python3 scripts/c2s-smoke.py",
     "c2s:down": "docker compose down",
-    "test:e2e:ui": "playwright test tests/ui.spec.ts tests/product.spec.ts tests/interface-quality.spec.ts tests/form-feedback.spec.ts tests/reading-controls.spec.ts tests/image-authoring.spec.ts tests/relationships.spec.ts tests/history.spec.ts tests/relationship-history.spec.ts tests/reply-audience.spec.ts tests/private-image-reading.spec.ts tests/design-system.spec.ts tests/visual-language.spec.ts",
-    "format": "prettier --write src tests *.ts *.json index.html design-system.html",
-    "format:check": "prettier --check src tests *.ts *.json index.html design-system.html",
+    "test:e2e:ui": "playwright test tests/ui.spec.ts tests/product.spec.ts tests/interface-quality.spec.ts tests/form-feedback.spec.ts tests/reading-controls.spec.ts tests/image-authoring.spec.ts tests/relationships.spec.ts tests/history.spec.ts tests/relationship-history.spec.ts tests/reply-audience.spec.ts tests/private-image-reading.spec.ts tests/visual-language.spec.ts",
+    "format": "prettier --write src tests *.ts *.json index.html",
+    "format:check": "prettier --check src tests *.ts *.json index.html",
     "c2s:follow:build": "python3 scripts/c2s-follow-fixture.py build",
     "c2s:follow:up": "python3 scripts/c2s-follow-fixture.py up",
     "c2s:follow:down": "python3 scripts/c2s-follow-fixture.py down",
     "c2s:follow:seed": "python3 scripts/c2s-follow-fixture.py seed",
-    "test:e2e:follow": "KIMINO_FOLLOW_FIXTURE_DIR=${KIMINO_FOLLOW_FIXTURE_DIR:-.local/c2s-follow} KIMINO_FOLLOW_PORT=${KIMINO_FOLLOW_PORT:-18448} playwright test tests/follow-c2s.spec.ts"
+    "test:e2e:follow": "KIMINO_FOLLOW_FIXTURE_DIR=${KIMINO_FOLLOW_FIXTURE_DIR:-.local/c2s-follow} KIMINO_FOLLOW_PORT=${KIMINO_FOLLOW_PORT:-18448} playwright test tests/follow-c2s.spec.ts",
+    "storybook": "storybook dev -p 6006 --host 127.0.0.1 --no-open",
+    "build-storybook": "storybook build -o dist-storybook"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "@logtape/logtape": "^2.1.0",
+    "@lucide/solid": "^1.96.0",
     "@solidjs/web": "2.0.3",
+    "@ui-sdk/core": "^0.1.0-beta.26",
+    "@ui-sdk/solid": "^0.1.0-beta.26",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "dompurify": "^3.3.0",
-    "solid-js": "2.0.3"
+    "solid-js": "2.0.3",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",
     "@sacho/sacho": "^0.1.0",
     "@solidjs/vite-plugin": "3.0.1",
+    "@storybook/addon-a11y": "10.6.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.0.0",
     "prettier": "3.8.3",
+    "storybook": "10.6.1",
+    "storybook-solidjs-vite": "10.7.4",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0",
     "vite": "^8.0.0",
+    "vite-plugin-solid": "npm:@solidjs/vite-plugin@3.0.1",
     "vitest": "^4.1.0"
   },
   "engines": {
     "node": ">=22.12.0"
   },
-  "packageManager": "npm@11.19.0"
+  "packageManager": "npm@11.19.0",
+  "overrides": {
+    "vite-plugin-solid": "npm:@solidjs/vite-plugin@3.0.1"
+  }
 }

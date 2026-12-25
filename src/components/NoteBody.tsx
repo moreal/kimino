@@ -6,6 +6,9 @@ import { useImageRead, createImageObjectUrl } from '../presentation/solid/image-
 import { contentCopy } from '../presentation/copy';
 import { warnedRevealed } from '../presentation/note-display';
 import { useRevealWarned } from '../presentation/solid/reveal-preference';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
+import ExternalLink from './ExternalLink';
 import Icon from './Icons';
 import WarningGate from './WarningGate';
 import {
@@ -14,9 +17,6 @@ import {
   attachmentKindLabel,
   attachmentSummary,
   hasContentWarning,
-  visibilityInfo,
-  visibilityText,
-  visibilityWord,
 } from '../presentation/note-body';
 
 /** One attachment row; media is never fetched until the reader asks for it. */
@@ -59,34 +59,31 @@ function AttachmentRow(props: { attachment: Attachment; noteId: string; restrict
   });
   const alt = () => attachmentAlt(props.attachment);
   return (
-    <li class="attachment" data-kind={props.attachment.kind}>
-      <div class="attachment-row">
-        <span class="attachment-kind">
-          <Icon name={props.attachment.kind} class="icon--sm" />
+    <li class="attachment py-1 pr-1 pl-3 not-first:border-t" data-kind={props.attachment.kind}>
+      <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="flex items-center gap-1.5 font-medium text-muted-foreground">
+          <Icon name={props.attachment.kind} />
           {attachmentKindLabel(props.attachment.kind)}
         </span>
         <span
-          class={props.attachment.alt ? 'attachment-alt' : 'attachment-alt attachment-alt--none'}
+          class={cn(
+            'attachment-alt min-w-0 flex-1 wrap-anywhere',
+            !props.attachment.alt && 'attachment-alt--none text-muted-foreground',
+          )}
         >
           {alt()}
         </span>
         <Show
           when={props.attachment.kind === 'image'}
           fallback={
-            <a
-              class="attachment-action"
-              href={props.attachment.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <ExternalLink href={props.attachment.url} class="px-2 touch:min-h-11">
               {attachmentAction(props.attachment.kind)}
-              <Icon name="external" class="icon--sm" />
-            </a>
+            </ExternalLink>
           }
         >
-          <button
-            type="button"
-            class="attachment-action"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               if (loaded()) {
                 hide();
@@ -107,22 +104,22 @@ function AttachmentRow(props: { attachment: Attachment; noteId: string; restrict
               : failed()
                 ? contentCopy.retryImage
                 : contentCopy.loadImage}
-          </button>
+          </Button>
         </Show>
       </div>
       <Show when={failed()}>
-        <p class="attachment-error" role="alert">
+        <p class="py-2 text-destructive" role="alert">
           {contentCopy.imageFailed}
         </p>
       </Show>
       <Show when={loading()}>
-        <p class="attachment-status" role="status">
+        <p class="py-2 text-muted-foreground" role="status">
           {contentCopy.imageLoading}
         </p>
       </Show>
       <Show when={props.attachment.kind === 'image' && loaded() && source()}>
         <img
-          class="attachment-image"
+          class="attachment-image my-2 block h-auto max-w-full rounded-md bg-muted"
           src={source()}
           alt={props.attachment.alt ?? ''}
           loading="lazy"
@@ -151,8 +148,10 @@ function AttachmentRow(props: { attachment: Attachment; noteId: string; restrict
   );
 }
 
-/** Body of a note: visibility indicator, content warning gate, sanitized text, attachments on demand. */
+/** Body of a note (the card's header carries its visibility): content warning gate, sanitized text, attachments on demand. */
 export default function NoteBody(props: {
+  /** The post a conversation was opened for reads one step larger. */
+  focused?: boolean;
   note: TimelineNote;
   /**
    * The per-note toggle behind a content warning, held by the view model so a re-read of
@@ -168,10 +167,18 @@ export default function NoteBody(props: {
   const warned = () => hasContentWarning(props.note);
   const body = () => (
     <>
-      <div class="note-content" innerHTML={safeContent(props.note.content)} />
+      <div
+        class={cn(
+          'note-content py-1',
+          props.focused
+            ? 'text-lg/relaxed in-[.thread-panel]:text-base/relaxed compact:text-base/relaxed'
+            : 'text-base/relaxed in-[.thread-panel]:text-sm/relaxed compact:text-sm/relaxed',
+        )}
+        innerHTML={safeContent(props.note.content)}
+      />
       <Show when={props.note.attachments.length}>
         <ul
-          class="attachments"
+          class="mt-2 mb-1 overflow-hidden rounded-lg border"
           aria-label={contentCopy.attachmentsLabel(attachmentSummary(props.note.attachments))}
         >
           <For each={props.note.attachments}>
@@ -191,16 +198,6 @@ export default function NoteBody(props: {
   );
   return (
     <>
-      <Show when={props.note.visibility !== 'public'}>
-        {/* The word is drawn for everyone; the reader hears the whole sentence instead. */}
-        <span class="visibility-badge" title={visibilityText(props.note.visibility)}>
-          <Icon name={visibilityInfo(props.note.visibility).icon} class="icon--sm" />
-          <span class="visibility-word" aria-hidden="true">
-            {visibilityWord(props.note.visibility)}
-          </span>
-          <span class="sr-only">{visibilityText(props.note.visibility)}</span>
-        </span>
-      </Show>
       <Show when={warned()} fallback={body()}>
         <WarningGate summary={props.note.summary!} expanded={expanded()} onToggle={toggle} />
         <Show when={expanded()}>{body()}</Show>

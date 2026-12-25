@@ -3,8 +3,15 @@ import type { FeedState } from '../presentation/feed-view-model';
 import type { FeedView } from '../presentation/feed';
 import type { Density } from '../presentation/ports';
 import { copy, disconnectLabel, navItems } from '../presentation/copy';
-import { connectionDotClass } from '../presentation/view-flags';
-import Icon from './Icons';
+import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui/button';
+import { Switch } from '~/components/ui/switch';
+import ConnectionDot from './ConnectionDot';
+import Icon, { type IconName } from './Icons';
+
+/** One tab of the phone's bottom bar: icon over word, a fifth of the width. */
+const tab =
+  'phone:h-14 phone:w-full phone:flex-col phone:justify-center phone:gap-1 phone:rounded-none phone:border-0 phone:px-1 phone:text-xs phone:hover:bg-transparent';
 
 export default function Sidebar(props: {
   state: FeedState;
@@ -22,103 +29,133 @@ export default function Sidebar(props: {
    */
   pendingAccount?: { id: string; view: FeedView };
 }) {
-  const compact = () => props.state.density === 'compact';
   const connected = () => !!props.state.actor || !!props.pendingAccount;
   const view = () => (props.state.actor ? props.state.view : props.pendingAccount?.view);
+  /** A browser setting as a labelled switch, on the desktop layout only. */
+  const setting = (item: {
+    icon: IconName;
+    label: string;
+    hint: string;
+    checked: () => boolean;
+    onChange: (on: boolean) => void;
+  }) => (
+    <label class="hidden min-h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-muted wide:flex">
+      <Icon name={item.icon} />
+      <span class="flex-1">{item.label}</span>
+      <Switch
+        size="sm"
+        aria-label={item.label}
+        title={item.hint}
+        checked={item.checked()}
+        onCheckedChange={(on) => item.onChange(on)}
+      />
+    </label>
+  );
   return (
     <aside
-      class={[
+      class={cn(
         'sidebar',
-        connected() ? 'sidebar--connected' : '',
-        // A real account keeps its exit in the account line / sheet; only the preview,
-        // which has nothing to write, leaves its exit in the tab bar.
-        connected() && !props.state.demo ? 'sidebar--account' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+        connected()
+          ? 'sticky top-0 flex h-dvh flex-col py-6 phone:static phone:h-auto phone:p-0'
+          : 'flex items-center gap-3 pt-6 phone:border-b phone:p-4',
+      )}
     >
-      <button class="brand" onClick={() => props.onNavigate('all')} aria-label={copy.sidebar.home}>
-        <span class="brand-mark" aria-hidden="true">
-          k
-        </span>
-        kimino<span class="brand-period">.</span>
-      </button>
-      <p class="brand-caption">{copy.sidebar.caption}</p>
+      <Button
+        variant="ghost"
+        class={cn('text-xl font-semibold tracking-tight', connected() && 'self-start phone:hidden')}
+        onClick={() => props.onNavigate('all')}
+        aria-label={copy.sidebar.home}
+      >
+        kimino
+      </Button>
+      <p
+        class={cn(
+          'brand-caption text-xs text-muted-foreground phone:hidden',
+          connected() && 'px-2.5',
+        )}
+      >
+        {copy.sidebar.caption}
+      </p>
       <Show when={connected()}>
-        <nav class="main-nav" aria-label={copy.sidebar.nav}>
+        <nav
+          class="main-nav mt-6 grid gap-1 phone:fixed phone:inset-x-0 phone:bottom-0 phone:z-30 phone:mt-0 phone:grid-cols-5 phone:gap-0 phone:border-t phone:bg-background phone:pb-[env(safe-area-inset-bottom)]"
+          aria-label={copy.sidebar.nav}
+        >
           <For each={navItems}>
             {(item) => (
-              <button
-                class={view() === item.id ? 'nav-item active' : 'nav-item'}
+              <Button
+                variant="ghost"
+                class={cn(
+                  'nav-item justify-start gap-2 text-muted-foreground',
+                  tab,
+                  view() === item.id &&
+                    'active bg-muted text-foreground phone:bg-transparent phone:font-semibold',
+                )}
                 onClick={() => props.onNavigate(item.id)}
                 aria-current={view() === item.id ? 'page' : undefined}
               >
-                <Icon name={item.icon} class="nav-icon" />
+                <Icon name={item.icon} class="phone:size-5" />
                 <span>{item.label}</span>
-              </button>
+              </Button>
             )}
           </For>
           <Show when={!props.state.demo}>
             {/* On a phone this is the fifth tab of the bottom bar, so writing is one tap away
                 however far the list has been scrolled. */}
-            <button class="primary-button sidebar-compose" onClick={props.onCompose}>
+            <Button
+              class={cn('mt-3 phone:mt-0 phone:bg-transparent phone:text-foreground', tab)}
+              onClick={() => props.onCompose()}
+            >
+              <Icon name="plus" class="phone:size-5" />
               <span>{copy.compose}</span>
-              <Icon name="plus" class="nav-icon" />
-            </button>
+            </Button>
           </Show>
-          {/* Shown only while the context column (and its profile card) is hidden. */}
-          <button class="nav-item sidebar-disconnect" onClick={props.onDisconnect}>
-            <Icon name="log-out" class="nav-icon" />
+          {/* Shown only while the context column (and its account line) is hidden. A real account
+              keeps its exit in the account sheet; the preview leaves its exit here. */}
+          <Button
+            variant="ghost"
+            class={cn(
+              'sidebar-disconnect justify-start gap-2 text-muted-foreground wide:hidden',
+              tab,
+              !props.state.demo && 'hidden',
+            )}
+            onClick={() => props.onDisconnect()}
+          >
+            <Icon name="log-out" class="phone:size-5" />
             <span>{disconnectLabel(props.state.demo)}</span>
-          </button>
+          </Button>
         </nav>
+        {/* Help and two reading preferences, never places in the app. */}
+        <div class="mt-4 grid gap-1 border-t pt-3 phone:hidden">
+          <Button
+            variant="ghost"
+            class="sidebar-shortcuts justify-start gap-2 text-muted-foreground"
+            onClick={() => props.onShortcuts()}
+            aria-haspopup="dialog"
+          >
+            <Icon name="question" />
+            <span>{copy.shortcuts.button}</span>
+          </Button>
+          {setting({
+            icon: 'rows',
+            label: copy.density.compact,
+            hint: copy.density.hint,
+            checked: () => props.state.density === 'compact',
+            onChange: (on) => props.onDensity(on ? 'compact' : 'comfortable'),
+          })}
+          {setting({
+            icon: 'warning',
+            label: copy.density.revealWarned,
+            hint: copy.density.revealWarnedHint,
+            checked: () => props.revealWarned,
+            onChange: (on) => props.onRevealWarned(on),
+          })}
+        </div>
+        {/* From the desktop width the account line carries the connection dot instead. */}
+        <div class="sidebar-bottom mt-auto flex items-center gap-2 px-2.5 text-xs text-muted-foreground phone:hidden">
+          <ConnectionDot state={props.state} class="wide:hidden" /> {copy.sidebar.foot}
+        </div>
       </Show>
-      <Show when={connected()}>
-        <button
-          type="button"
-          class="sidebar-shortcuts"
-          onClick={props.onShortcuts}
-          aria-haspopup="dialog"
-        >
-          <kbd>?</kbd> {copy.shortcuts.button}
-        </button>
-        {/* Desktop only (hidden below 1100px): two browser settings drawn as switches, so an
-            "on" state is a knob at the far end of its track, never the filled pill that marks
-            the current list above. */}
-        <button
-          type="button"
-          role="switch"
-          class="sidebar-switch sidebar-density"
-          aria-checked={compact() ? 'true' : 'false'}
-          title={copy.density.hint}
-          onClick={() => props.onDensity(compact() ? 'comfortable' : 'compact')}
-        >
-          <Icon name="rows" class="nav-icon" />
-          <span class="switch-label">{copy.density.compact}</span>
-          <span class="switch-track" aria-hidden="true">
-            <span class="switch-knob" />
-          </span>
-        </button>
-        <button
-          type="button"
-          role="switch"
-          class="sidebar-switch sidebar-reveal"
-          aria-checked={props.revealWarned ? 'true' : 'false'}
-          title={copy.density.revealWarnedHint}
-          onClick={() => props.onRevealWarned(!props.revealWarned)}
-        >
-          <Icon name="warning" class="nav-icon" />
-          <span class="switch-label">{copy.density.revealWarned}</span>
-          <span class="switch-track" aria-hidden="true">
-            <span class="switch-knob" />
-          </span>
-        </button>
-      </Show>
-      {/* Lit only for a connected account: the landing page, the preview and a tab still
-          reconnecting have nothing connected to show green for. */}
-      <div class="sidebar-bottom">
-        <span class={connectionDotClass(props.state)} /> {copy.sidebar.foot}
-      </div>
     </aside>
   );
 }
